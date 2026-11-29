@@ -18,6 +18,7 @@ import com.example.code.rules.pickLotteryForCampsite
 import com.example.code.rules.reservationId
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlin.coroutines.resume
+import com.example.code.rules.canReserveNow
 
 /* US 01.01.06 As an entrant, I want to join an active lottery from the campsite details screen
 US 01.02.01 As an entrant, I want to join the waiting list for a campsite lottery
