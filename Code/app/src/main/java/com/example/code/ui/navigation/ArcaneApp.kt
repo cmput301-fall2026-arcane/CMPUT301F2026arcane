@@ -34,6 +34,7 @@ import com.example.code.ui.entrant.NotificationScreen
 import com.example.code.ui.owner.OwnerSentNotificationsScreen
 import com.example.code.ui.entrant.ScannerScreen
 import com.example.code.users
+import com.example.code.ui.admin.AdminReviewsScreen
 
 @Composable
 fun ArcaneApp() {
@@ -81,6 +82,9 @@ fun ArcaneApp() {
         }
         composable("ownerWaitlist/{campsiteId}") { entry ->
             OwnerWaitlistScreen(mainNavCon, entry.arguments?.getString("campsiteId") ?: "")
+        }
+        composable("adminReviews/{campsiteId}") { entry ->
+            AdminReviewsScreen(mainNavCon, entry.arguments?.getString("campsiteId") ?: "")
         }
     }
 }
