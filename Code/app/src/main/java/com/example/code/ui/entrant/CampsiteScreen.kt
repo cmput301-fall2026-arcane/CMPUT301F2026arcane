@@ -407,7 +407,7 @@ private fun Header(campsite: Campsite) {
  * @param rating number of filled stars, 0 to 5
  */
 @Composable
-private fun StarRating(rating: Int) {
+internal fun StarRating(rating: Int) {
     val stars = (1..5).joinToString("") { if (it <= rating) "★" else "☆" }
     Text(stars, color = col.CardText, fontSize = 16.sp)
 }
@@ -416,7 +416,7 @@ private fun StarRating(rating: Int) {
  * One of the dark square tiles under the photo
  */
 @Composable
-private fun StatTile(modifier: Modifier, content: @Composable () -> Unit) {
+internal fun StatTile(modifier: Modifier, content: @Composable () -> Unit) {
     Column(
         modifier = modifier
             .aspectRatio(1f)
@@ -430,7 +430,7 @@ private fun StatTile(modifier: Modifier, content: @Composable () -> Unit) {
 }
 
 @Composable
-private fun TileText(text: String, size: Int) {
+internal fun TileText(text: String, size: Int) {
     Text(text = text, color = col.FocusedInputLabel, fontSize = size.sp, lineHeight = (size + 2).sp)
 }
 

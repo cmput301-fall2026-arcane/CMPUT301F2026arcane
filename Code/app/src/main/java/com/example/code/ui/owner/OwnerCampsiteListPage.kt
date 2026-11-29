@@ -3,6 +3,7 @@ package com.example.code.ui.owner
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -10,12 +11,15 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
@@ -38,7 +42,24 @@ fun CampsiteOwnerListPage(nav: NavController) {
 
     Column(modifier = Modifier.fillMaxSize().statusBarsPadding()) {
         Column(modifier = Modifier.weight(1f).padding(16.dp)) {
-            Text("Your Campsites", color = Color.White, fontSize = 26.sp)
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    "Your Campsites",
+                    color = Color.White,
+                    fontSize = 26.sp,
+                    modifier = Modifier.weight(1f)
+                )
+                Button(
+                    onClick = { nav.navigate("ownerCreateCampsite") },
+                    shape = RoundedCornerShape(12.dp),
+                    colors = ButtonDefaults.buttonColors(containerColor = col.HomeButton)
+                ) {
+                    Text("+ New", color = col.HomeButtonText, fontWeight = FontWeight.Bold)
+                }
+            }
 
             if (repo.myCampsites.isEmpty()) {
                 Text(
