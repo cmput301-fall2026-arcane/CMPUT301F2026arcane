@@ -1,5 +1,7 @@
 package com.example.code.repositories
 
+import android.graphics.Bitmap
+import android.graphics.Color
 import android.util.Log
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
@@ -9,6 +11,10 @@ import com.example.code.model.Campsite
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.ListenerRegistration
 import com.google.firebase.firestore.toObject
+import com.google.zxing.BarcodeFormat
+import com.google.zxing.MultiFormatWriter
+import androidx.core.graphics.createBitmap
+import androidx.core.graphics.set
 
 /* Repository that reads and writes campsites in the Firestore "campsites" collection. It saves new
 registered campsites and keeps a live list of old ones for owners. Nothing else touches the Firebase
@@ -233,5 +239,16 @@ class CampsiteRepository (db: FirebaseFirestore = FirebaseFirestore.getInstance(
         return campsites
     }
 
+    fun generateQr(id: String): Bitmap {
+        val bitMatrix = MultiFormatWriter().encode(id, BarcodeFormat.QR_CODE, 512, 512)
+        val bitmap = createBitmap(512, 512, Bitmap.Config.ARGB_8888)
+
+        for (x in 0..511) {
+            for (y in 0..511) {
+                bitmap[x, y] = if (bitMatrix[x, y]) Color.WHITE else Color.TRANSPARENT
+            }
+        }
+        return bitmap
+    }
 
 }
