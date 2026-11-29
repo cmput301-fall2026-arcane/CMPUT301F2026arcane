@@ -2,6 +2,14 @@ plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
     id("com.google.gms.google-services")
+    id("org.jetbrains.dokka") version "2.3.0"
+}
+
+dokka {
+    moduleName.set("arcane")
+    dokkaPublications.html {
+        outputDirectory.set(rootDir.parentFile.resolve("docs"))
+    }
 }
 
 android {
@@ -58,4 +66,5 @@ dependencies {
     debugImplementation(libs.androidx.compose.ui.test.manifest)
     debugImplementation(libs.androidx.compose.ui.tooling)
     implementation("androidx.navigation:navigation-compose:2.9.8")
+    implementation ("com.journeyapps:zxing-android-embedded:4.3.0")
 }
