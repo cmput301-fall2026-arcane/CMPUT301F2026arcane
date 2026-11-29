@@ -29,6 +29,7 @@ import com.example.code.ui.entrant.ReservationsScreen
 import com.example.code.ui.start.StartScreens
 import com.example.code.ui.entrant.UserCampsiteListScreen
 import com.example.code.sites
+import com.example.code.ui.entrant.ScannerScreen
 import com.example.code.users
 
 @Composable
@@ -55,6 +56,7 @@ fun ArcaneApp() {
         composable("adminHome") { HomeScreen(mainNavCon) }
         composable("campsites") { UserCampsiteListScreen(mainNavCon) }
         composable("profile") { ProfileScreen(mainNavCon) }
+        composable("qrscan") { ScannerScreen(mainNavCon) }
         composable("campsite/{campsiteId}") { entry ->
             CampsiteScreen(mainNavCon, entry.arguments?.getString("campsiteId") ?: "")
         }
