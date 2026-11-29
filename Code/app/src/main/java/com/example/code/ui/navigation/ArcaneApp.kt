@@ -30,7 +30,12 @@ import com.example.code.ui.entrant.ReservationsScreen
 import com.example.code.ui.start.StartScreens
 import com.example.code.ui.entrant.UserCampsiteListScreen
 import com.example.code.sites
+import com.example.code.ui.admin.AdminNotificationsLogScreen
+import com.example.code.ui.entrant.NotificationScreen
+import com.example.code.ui.owner.OwnerSentNotificationsScreen
+import com.example.code.ui.entrant.ScannerScreen
 import com.example.code.users
+import com.example.code.ui.admin.AdminReviewsScreen
 
 @Composable
 fun ArcaneApp() {
@@ -56,23 +61,32 @@ fun ArcaneApp() {
         composable("adminHome") { HomeScreen(mainNavCon) }
         composable("campsites") { UserCampsiteListScreen(mainNavCon) }
         composable("profile") { ProfileScreen(mainNavCon) }
+        composable("qrscan") { ScannerScreen(mainNavCon) }
         composable("campsite/{campsiteId}") { entry ->
             CampsiteScreen(mainNavCon, entry.arguments?.getString("campsiteId") ?: "")
         }
         composable("users") { AdminUserListScreen(mainNavCon, users) }
+        composable("adminNotifications") { AdminNotificationsLogScreen(mainNavCon) }
         composable("adminCampsite") { AdminCampsiteListScreen(mainNavCon, sites) }
         composable("myLotteries") { MyLotteriesScreen(mainNavCon) }
+        composable("notifications") { NotificationScreen(mainNavCon) }
         composable("reservations") { ReservationsScreen(mainNavCon) }
         composable("reservation/{reservationId}") { entry ->
             ReservationDetailScreen(mainNavCon, entry.arguments?.getString("reservationId") ?: "")
         }
         composable("ownerCampsites") { CampsiteOwnerListPage(mainNavCon) }
         composable("ownerCreateCampsite") { CampsiteCreateScreen(mainNavCon) }
+        composable("ownerSentNotifications/{campsiteId}") { entry ->
+            OwnerSentNotificationsScreen(mainNavCon, entry.arguments?.getString("campsiteId") ?: "")
+        }
         composable("ownerTools/{campsiteId}") { entry ->
             OwnerToolsScreen(mainNavCon, entry.arguments?.getString("campsiteId") ?: "")
         }
         composable("ownerWaitlist/{campsiteId}") { entry ->
             OwnerWaitlistScreen(mainNavCon, entry.arguments?.getString("campsiteId") ?: "")
+        }
+        composable("adminReviews/{campsiteId}") { entry ->
+            AdminReviewsScreen(mainNavCon, entry.arguments?.getString("campsiteId") ?: "")
         }
     }
 }
