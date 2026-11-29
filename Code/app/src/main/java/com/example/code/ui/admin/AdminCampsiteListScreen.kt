@@ -57,8 +57,6 @@ fun AdminCampsiteListScreen(mainNav: NavController, repo: CampsiteRepository) {
         true
     }
 
-    var toDelete by remember { mutableStateOf<Campsite?>(null) }
-
     Column(
         modifier = Modifier.fillMaxSize().systemBarsPadding().padding(bottom = 100.dp),
         verticalArrangement = Arrangement.Center
@@ -85,8 +83,7 @@ fun AdminCampsiteListScreen(mainNav: NavController, repo: CampsiteRepository) {
             items(repo.liveCampsites, key = {it.id}) { item ->
                 ACampsiteCard (
                     item = item,
-                    onClick = { mainNav.navigate("adminReviews/${item.id}") },
-                    onDelete = { toDelete = item }
+                    onClick = {mainNav.navigate("campsite/${item.id}") }
                 )
             }
         }
@@ -98,28 +95,11 @@ fun AdminCampsiteListScreen(mainNav: NavController, repo: CampsiteRepository) {
     ) {
         BottomNavBar("users", mainNav)
     }
-
-    toDelete?.let { item ->
-        AlertDialog(
-            onDismissRequest = { toDelete = null},
-            title = { Text("Delete user?") },
-            text = { Text("Remove ${item.name}? This action cannot be undone.") },
-            confirmButton = {
-                TextButton(onClick = {
-                    repo.deleteCampsite(item.id)
-                    toDelete = null
-                }) { Text("Delete")}
-            },
-            dismissButton = {
-                TextButton(onClick = {toDelete = null}) {Text("Cancel") }
-            }
-        )
-    }
 }
 
 
 @Composable
-fun ACampsiteCard(item: Campsite, onClick: () -> Unit, onDelete:() -> Unit) {
+fun ACampsiteCard(item: Campsite, onClick: () -> Unit) {
 
     Row(
         modifier = Modifier
@@ -151,15 +131,6 @@ fun ACampsiteCard(item: Campsite, onClick: () -> Unit, onDelete:() -> Unit) {
                     .width(32.dp)
                     .background(Brush.horizontalGradient(listOf(col.UserCard, Color.Transparent)))
             )
-            IconButton(                                   // NEW
-                onClick = onDelete,
-                modifier = Modifier.align(Alignment.CenterEnd)
-            ) {
-                Text(
-                    text = "🗑️",
-                    fontSize = 22.sp
-                )
-            }
         }
     }
 }

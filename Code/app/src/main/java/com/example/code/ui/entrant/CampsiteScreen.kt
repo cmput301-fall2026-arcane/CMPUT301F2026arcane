@@ -1,5 +1,6 @@
 package com.example.code.ui.entrant
 
+import android.util.Log
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.interaction.DragInteraction
@@ -49,8 +50,11 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
 import com.example.code.R
+import com.example.code.ui.theme.Purple40
 import com.example.code.col
+import com.example.code.logged_user_type
 import com.example.code.model.Campsite
+import com.example.code.model.Role
 import com.example.code.repositories.CampsiteRepository
 import com.example.code.rules.EntrantLotteryStatus
 import com.example.code.rules.canPressLotteryButton
@@ -102,6 +106,9 @@ fun CampsiteScreen(mainNav: NavController, campsiteId: String) {
     var rating by remember { mutableStateOf(0) }
     var reviewKey by remember { mutableStateOf(0) }
     var showReserveDates by remember { mutableStateOf(false) }
+    var confirmDeleteImage by remember { mutableStateOf(false)}
+    var confirmDeleteCampsite by remember { mutableStateOf(false)}
+
 
     // load the campsite once when the screen opens
     LaunchedEffect(campsiteId) {
@@ -126,9 +133,7 @@ fun CampsiteScreen(mainNav: NavController, campsiteId: String) {
     // load the lottery state when the screen opens and after every action
     LaunchedEffect(campsiteId, refreshKey) {
         lotteryState = try {
-            entrantLotteries.stateForCampsite(campsiteId,
-                currentEntrant()
-            )
+            entrantLotteries.stateForCampsite(campsiteId, currentEntrant())
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
@@ -145,12 +150,7 @@ fun CampsiteScreen(mainNav: NavController, campsiteId: String) {
         when (status) {
             EntrantLotteryStatus.OPEN -> scope.launch {
                 busy = true
-                message = joinMessage(
-                    entrantLotteries.enter(
-                        lottery,
-                        currentEntrant()
-                    )
-                )
+                message = joinMessage(entrantLotteries.enter(lottery, currentEntrant()))
                 busy = false
                 refreshKey++
             }
@@ -180,20 +180,12 @@ fun CampsiteScreen(mainNav: NavController, campsiteId: String) {
                     campsite = loaded,
                     rating = rating,
                     reviews = { CampsiteReviewsSection(campsiteId) { reviewKey++ } },
-                    lotteryLabel = status?.let {
-                        lotteryButtonLabel(
-                            it
-                        )
-                    } ?: "LOADING...",
-                    lotteryEnabled = status != null && canPressLotteryButton(
-                        status
-                    ) && !busy,
-                    lotteryMessage = message ?: status?.let {
-                        lotteryStatusMessage(
-                            it,
-                            state?.lottery
-                        )
-                    },
+                    lotteryLabel = status?.let { lotteryButtonLabel(it) } ?: "LOADING...",
+                    lotteryEnabled = status != null && canPressLotteryButton(status) && !busy,
+                    lotteryMessage = message ?: status?.let { lotteryStatusMessage(it, state?.lottery) },
+                    isAdmin = logged_user_type == Role.ADMIN,
+                    onDeleteImage = {confirmDeleteImage = true},
+                    onDeleteCampsite = {confirmDeleteCampsite = true},
                     onBack = { mainNav.popBackStack() },
                     onLotteryButton = { message = null; onLotteryButton() }
                 )
@@ -212,12 +204,7 @@ fun CampsiteScreen(mainNav: NavController, campsiteId: String) {
                     state?.lottery?.let { lottery ->
                         scope.launch {
                             busy = true
-                            message = leaveMessage(
-                                entrantLotteries.leave(
-                                    lottery,
-                                    currentEntrant()
-                                )
-                            )
+                            message = leaveMessage(entrantLotteries.leave(lottery, currentEntrant()))
                             busy = false
                             refreshKey++
                         }
@@ -258,6 +245,47 @@ fun CampsiteScreen(mainNav: NavController, campsiteId: String) {
             onDismiss = { showReserveDates = false }
         )
     }
+    if (confirmDeleteImage) {
+        AlertDialog(
+            onDismissRequest = { confirmDeleteImage = false },
+            title = { Text("Delete campsite image?") },
+            text = { Text("The image will be removed from this campsite.") },
+            confirmButton = {
+                TextButton(onClick = {
+                    confirmDeleteImage = false
+                    busy = true
+                    repo.deleteCampsiteImage(campsiteId) { ok ->
+                        message = if (ok) "Image deleted" else "Could not delete the image"
+                        busy = false
+                    }
+                }) { Text("Delete") }
+            },
+            dismissButton = {
+                TextButton(onClick = { confirmDeleteImage = false }) { Text("Cancel") }
+            }
+        )
+    }
+
+    if (confirmDeleteCampsite) {
+        AlertDialog(
+            onDismissRequest = { confirmDeleteCampsite = false },
+            title = { Text("Delete this campsite?") },
+            text = { Text("This permanently removes the campsite and cannot be undone.") },
+            confirmButton = {
+                TextButton(onClick = {
+                    confirmDeleteCampsite = false
+                    busy = true
+                    repo.deleteCampsite(campsiteId) { ok ->
+                        busy = false
+                        if (ok) mainNav.popBackStack() else message = "Could not delete the campsite"
+                    }
+                }) { Text("Delete") }
+            },
+            dismissButton = {
+                TextButton(onClick = { confirmDeleteCampsite = false }) { Text("Cancel") }
+            }
+        )
+    }
 }
 
 /**
@@ -273,11 +301,14 @@ fun CampsiteScreen(mainNav: NavController, campsiteId: String) {
  * @param reviews content drawn under the card, the reviews section, empty by default
  */
 @Composable
-internal fun CampsiteDetailsCard(
+private fun CampsiteDetailsCard(
     campsite: Campsite,
     lotteryLabel: String,
     lotteryEnabled: Boolean,
     lotteryMessage: String?,
+    isAdmin: Boolean,
+    onDeleteImage: () -> Unit,
+    onDeleteCampsite: () -> Unit,
     onBack: () -> Unit,
     onLotteryButton: () -> Unit,
     rating: Int = 0,
@@ -385,6 +416,31 @@ internal fun CampsiteDetailsCard(
                     }
                 }
             }
+
+            if (isAdmin) {
+                Spacer(modifier = Modifier.height(16.dp))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    Button(
+                        onClick = onDeleteImage,
+                        shape = RoundedCornerShape(6.dp),
+                        colors = ButtonDefaults.buttonColors(containerColor = Purple40),
+                        modifier = Modifier.weight(1f).height(40.dp)
+                    ) {
+                        Text("Delete Image", fontSize = 13.sp)
+                    }
+                    Button(
+                        onClick = onDeleteCampsite,
+                        shape = RoundedCornerShape(6.dp),
+                        colors = ButtonDefaults.buttonColors(containerColor = Purple40),
+                        modifier = Modifier.weight(1f).height(40.dp)
+                    ) {
+                        Text("Delete Campsite", fontSize = 13.sp)
+                    }
+                }
+            }
         }
         reviews()
     }
@@ -437,7 +493,7 @@ private fun Header(campsite: Campsite, rating: Int) {
  * @param rating number of filled stars, 0 to 5
  */
 @Composable
-internal fun StarRating(rating: Int) {
+private fun StarRating(rating: Int) {
     val stars = (1..5).joinToString("") { if (it <= rating) "★" else "☆" }
     Text(stars, color = col.CardText, fontSize = 16.sp)
 }
