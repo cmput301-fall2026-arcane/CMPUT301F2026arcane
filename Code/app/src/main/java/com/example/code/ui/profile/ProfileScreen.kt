@@ -46,6 +46,7 @@ import com.example.code.logged_in_device
 import com.example.code.logged_in_email
 import com.example.code.logged_in_name
 import com.example.code.logged_in_phone
+import com.example.code.logged_user_img
 import com.example.code.repositories.ReviewRepository
 import com.example.code.ui.navigation.BottomNavBar
 import androidx.compose.ui.res.painterResource
@@ -56,7 +57,7 @@ import com.example.code.ui.theme.DarkGreen
 import com.example.code.ui.theme.MossGreen
 import com.example.code.users
 import com.example.code.R
-import com.example.code.logged_user_img
+import kotlin.String
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -411,7 +412,6 @@ fun handleEditDetails(name: String, email: String, phone: String,
             return@updateUser
         } else {
             if (name != logged_in_name) ReviewRepository().updateReviewerName(deviceID, name)
-            logged_in_name = name
             logged_in_name = name
             logged_in_device = deviceID
             logged_in_email = email

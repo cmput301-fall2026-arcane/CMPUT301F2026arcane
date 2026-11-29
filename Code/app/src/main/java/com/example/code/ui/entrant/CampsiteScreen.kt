@@ -493,7 +493,7 @@ private fun Header(campsite: Campsite, rating: Int) {
  * @param rating number of filled stars, 0 to 5
  */
 @Composable
-private fun StarRating(rating: Int) {
+fun StarRating(rating: Int) {
     val stars = (1..5).joinToString("") { if (it <= rating) "★" else "☆" }
     Text(stars, color = col.CardText, fontSize = 16.sp)
 }
