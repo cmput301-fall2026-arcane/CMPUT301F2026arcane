@@ -52,10 +52,12 @@ import com.example.code.repositories.UserRepository
 import com.example.code.col
 import com.example.code.logged_user_img
 import com.example.code.ui.navigation.BottomNavBar
+import com.example.code.ui.theme.AppColors.UserCard
 import com.example.code.users
 
 data class UserListItem(
-    val user: User
+    val user: User,
+    var imageUrl: String = user.profileImageUrl
 )
 
 @Composable
@@ -69,6 +71,7 @@ fun AdminUserListScreen(mainNav: NavController, repo: UserRepository) {
         }
     }
     var toDelete by remember { mutableStateOf<UserListItem?>(null) }
+    var toRemoveProfile by remember { mutableStateOf<UserListItem?>(null) }
 
     Column(
         modifier = Modifier.fillMaxSize().systemBarsPadding().padding(bottom = 100.dp).padding(25.dp),
@@ -97,7 +100,8 @@ fun AdminUserListScreen(mainNav: NavController, repo: UserRepository) {
                 UserCard (
                     item = item,
                     onClick = {},
-                    onDelete = { toDelete = item }
+                    onDelete = { toDelete = item },
+                    onRemoveProfile = { toRemoveProfile = item }
                 )
             }
         }
@@ -112,7 +116,7 @@ fun AdminUserListScreen(mainNav: NavController, repo: UserRepository) {
 
     toDelete?.let { item ->
         AlertDialog(
-            onDismissRequest = { toDelete = null},
+            onDismissRequest = { toDelete = null },
             title = { Text("Delete user?") },
             text = { Text("Remove ${item.user.name}? This action cannot be undone.") },
             confirmButton = {
@@ -128,13 +132,36 @@ fun AdminUserListScreen(mainNav: NavController, repo: UserRepository) {
             }
         )
     }
+
+    toRemoveProfile?.let { item ->
+        AlertDialog(
+            onDismissRequest = { toRemoveProfile = null },
+            title = { Text("Remove Image?") },
+            text = { Text("Remove ${item.user.name}'s Profile Image?") },
+            confirmButton = {
+                TextButton(onClick = {
+                    com.example.code.users.updateUser(item.user.deviceId, profileImageUrl = "",
+                        onDone = {
+                            val index = users.indexOf(item)
+                            if (index != -1) {
+                                users[index] = item.copy(imageUrl = "")
+                            }
+                            logged_user_img = ""
+                            toRemoveProfile = null
+                        })
+                }) { Text("Delete")}
+            },
+            dismissButton = {
+                TextButton(onClick = {toRemoveProfile = null}) {Text("Cancel") }
+            }
+        )
+    }
 }
 
 
 @Composable
-fun UserCard(item: UserListItem, onClick: () -> Unit, onDelete:() -> Unit) {
+fun UserCard(item: UserListItem, onClick: () -> Unit, onDelete:() -> Unit, onRemoveProfile:() -> Unit) {
     val placeholderProfileImg = painterResource(R.drawable.placeholder_pp)
-    var imageUrl by remember(item.user.deviceId) { mutableStateOf(item.user.profileImageUrl) }
 
     Row(
         modifier = Modifier
@@ -156,16 +183,16 @@ fun UserCard(item: UserListItem, onClick: () -> Unit, onDelete:() -> Unit) {
         )
         Box(modifier = Modifier.weight(0.9f).fillMaxHeight()) {
             AsyncImage(
-                model = imageUrl,
+                model = item.imageUrl,
                 placeholder = placeholderProfileImg,
                 error = placeholderProfileImg,
                 contentScale = ContentScale.Crop,
                 modifier = Modifier.size(60.dp).clip(CircleShape),
                 contentDescription = null,
             )
-            if (item.user.profileImageUrl != "") {
+            if (item.imageUrl.isNotEmpty()) {
                 IconButton(
-                    onClick = { users.updateUser(deviceId = item.user.deviceId, profileImageUrl = "", onDone = { logged_user_img = "" }) },
+                    onClick = onRemoveProfile,
                     modifier = Modifier.align(Alignment.Center)
                 ) {
                     Text(
