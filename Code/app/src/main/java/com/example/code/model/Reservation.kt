@@ -33,5 +33,6 @@ data class Reservation(
     val startDate: Long = 0L,
     val endDate: Long = 0L,
     val createdAt: Long = 0L,
-    val cancelled: Boolean = false
+    val cancelled: Boolean = false,
+    val rulesAccepted: Boolean = false
 )

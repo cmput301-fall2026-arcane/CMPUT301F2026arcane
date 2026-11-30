@@ -1,7 +1,17 @@
 package com.example.code.ui.components
 
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -31,6 +41,7 @@ the campsite first so they are greyed out
 @Composable
 fun ReserveDatesDialog(
     campsiteId: String,
+    rules: String,
     onConfirm: (startDate: Long, endDate: Long) -> Unit,
     onDismiss: () -> Unit,
     firstNight: Long = 0L,
@@ -38,6 +49,8 @@ fun ReserveDatesDialog(
 ) {
     val reservations = remember { ReservationRepository() }
     var booked by remember { mutableStateOf<Set<Long>?>(null) }
+    var picked by remember { mutableStateOf<Pair<Long, Long>?>(null) }
+    var agreed by remember { mutableStateOf(false) }
 
     LaunchedEffect(campsiteId) {
         booked = try {
@@ -50,7 +63,34 @@ fun ReserveDatesDialog(
     }
 
     val loaded = booked
-    if (loaded == null) {
+    val dates = picked
+    if (dates != null) {
+        AlertDialog(
+            onDismissRequest = onDismiss,
+            title = { Text("Rules and cancellation policy") },
+            text = {
+                Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
+                    Text(rules.ifBlank { "This campsite has no extra rules." })
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier.padding(top = 12.dp)
+                    ) {
+                        Checkbox(checked = agreed, onCheckedChange = { agreed = it })
+                        Text("I have read and agree to the rules and cancellation policy")
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = { onConfirm(dates.first, dates.second) },
+                    enabled = agreed
+                ) { Text("Confirm") }
+            },
+            dismissButton = {
+                TextButton(onClick = onDismiss) { Text("Cancel") }
+            }
+        )
+    } else if (loaded == null) {
         AlertDialog(
             onDismissRequest = onDismiss,
             confirmButton = {},
@@ -63,7 +103,7 @@ fun ReserveDatesDialog(
             unavailableDates = loaded,
             checkStay = true,
             title = "Pick your nights (up to $MAX_STAY_NIGHTS)",
-            onConfirm = { start, end -> if (start != null) onConfirm(start, end ?: start) },
+            onConfirm = { start, end -> if (start != null) picked = start to (end ?: start) },
             onDismiss = onDismiss,
             firstAllowed = firstNight.takeIf { it > 0L },
             lastAllowed = lastNight.takeIf { it > 0L }

@@ -216,6 +216,10 @@ private fun ReservationCard(
         Column(modifier = Modifier.padding(16.dp)) {
             Text(name, color = col.HomeButtonText, fontSize = 18.sp, fontWeight = FontWeight.Bold)
             Text(formatDateRange(reservation.startDate, reservation.endDate), color = col.HomeButtonText)
+            Text(
+                if (reservation.rulesAccepted) "Rules accepted ✓" else "Rules not accepted",
+                color = col.HomeButtonText
+            )
             Text("Tap to message", color = col.HomeButtonText)
             if (canCancel) {
                 Button(

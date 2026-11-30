@@ -46,5 +46,6 @@ data class Campsite (
     val longitude: Double = 0.0,
     val imagePath: String = "",
     val tags: MutableList<String> = mutableListOf<String>(),
-    val createdAt: Long = 0L
+    val createdAt: Long = 0L,
+    val rules: String = ""
 )
