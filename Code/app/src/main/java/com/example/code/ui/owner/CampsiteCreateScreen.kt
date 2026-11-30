@@ -97,6 +97,7 @@ fun CampsiteCreateScreen(nav: NavController, campsiteId: String? = null) {
     var longitude by remember { mutableStateOf("") }
     var imagePath by remember { mutableStateOf("") }
     var editImage by remember { mutableStateOf(false) }
+    var rules by remember { mutableStateOf("") }
 
     var errors by remember { mutableStateOf<List<CampsiteField>>(emptyList()) }
     var saving by remember { mutableStateOf(false) }
@@ -139,6 +140,7 @@ fun CampsiteCreateScreen(nav: NavController, campsiteId: String? = null) {
             return
         }
         val draft = campsiteDraft(name, location, maxOccupancy, price, description, tags, lat, lng, imagePath)
+            .copy(rules = rules.trim())
         saving = true
         message = null
         val onSaved: (Boolean) -> Unit = { ok ->
@@ -255,6 +257,14 @@ fun CampsiteCreateScreen(nav: NavController, campsiteId: String? = null) {
                         label = "Tags (comma separated)",
                         value = tags,
                         onValueChange = { tags = it }
+                    )
+                    Spacer(modifier = Modifier.height(12.dp))
+
+                    CardField(
+                        label = "Rules and cancellation policy",
+                        value = rules,
+                        onValueChange = { rules = it },
+                        singleLine = false
                     )
                     Spacer(modifier = Modifier.height(20.dp))
 
