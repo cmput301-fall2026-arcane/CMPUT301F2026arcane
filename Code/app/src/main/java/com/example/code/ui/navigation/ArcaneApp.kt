@@ -14,6 +14,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import com.example.code.ui.admin.AdminCampsiteListScreen
 import com.example.code.ui.admin.AdminUserListScreen
+import com.example.code.ui.owner.CampsiteCreateScreen
 import com.example.code.ui.owner.CampsiteOwnerListPage
 import com.example.code.ui.entrant.CampsiteScreen
 import com.example.code.ui.entrant.EntrantHomeScreen
@@ -75,6 +76,7 @@ fun ArcaneApp() {
             ReservationDetailScreen(mainNavCon, entry.arguments?.getString("reservationId") ?: "")
         }
         composable("ownerCampsites") { CampsiteOwnerListPage(mainNavCon) }
+        composable("ownerCreateCampsite") { CampsiteCreateScreen(mainNavCon) }
         composable("ownerSentNotifications/{campsiteId}") { entry ->
             OwnerSentNotificationsScreen(mainNavCon, entry.arguments?.getString("campsiteId") ?: "")
         }
