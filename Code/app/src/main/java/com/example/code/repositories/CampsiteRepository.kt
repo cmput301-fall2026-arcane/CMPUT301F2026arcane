@@ -179,6 +179,7 @@ class CampsiteRepository (db: FirebaseFirestore = FirebaseFirestore.getInstance(
         pricePerNight: Double? = null,
         amenities: MutableList<String>? = mutableListOf<String>(),
         description: String? = null,
+        imagePath: String? = null
     ) {
         if (id.isEmpty()) {
             // TODO: Passback status
@@ -202,6 +203,9 @@ class CampsiteRepository (db: FirebaseFirestore = FirebaseFirestore.getInstance(
         }
         if (description != null) {
             updated["description"] = description
+        }
+        if (imagePath != null) {
+            updated["imagePath"] = imagePath
         }
         campsitesRef.document(id)
             .update(updated)
@@ -236,7 +240,7 @@ class CampsiteRepository (db: FirebaseFirestore = FirebaseFirestore.getInstance(
             return
         }
         campsitesRef.document(id)
-            .update("imageUrl", "")
+            .update("imagePath", "")
             .addOnSuccessListener { onResult(true) }
             .addOnFailureListener { onResult(false) }
     }
@@ -248,17 +252,19 @@ class CampsiteRepository (db: FirebaseFirestore = FirebaseFirestore.getInstance(
      *
      * @return the campsite
      */
-    fun getCampsite(id: String): Campsite? {
-        var campsite: Campsite? = null
+    fun getCampsite(
+        id: String,
+        onDone: (Campsite?) -> Unit
+    ) {
         campsitesRef.document(id)
             .get()
             .addOnSuccessListener { document ->
-                campsite = document.toObject<Campsite>()
+                onDone(document.toObject<Campsite>())
             }
             .addOnFailureListener { e ->
-                // TODO: Passback status
+                Log.e("CampsiteRepository", "Failed to get campsite", e)
+                onDone(null)
             }
-        return campsite
     }
 
     /**

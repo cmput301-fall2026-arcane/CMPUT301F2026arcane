@@ -2,6 +2,7 @@ package com.example.code.ui.owner
 
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -22,10 +23,13 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextFieldDefaults
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -46,6 +50,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
+import coil3.compose.AsyncImage
 import com.example.code.R
 import com.example.code.col
 import com.example.code.logged_in_device
@@ -55,6 +60,8 @@ import com.example.code.rules.campsiteDraft
 import com.example.code.rules.campsiteFormValues
 import com.example.code.rules.errorFor
 import com.example.code.rules.validateCampsite
+import com.example.code.ui.components.ImageOptions
+import com.example.code.ui.components.uploadCampsiteImg
 import com.example.code.ui.entrant.StarRating
 import com.example.code.ui.entrant.StatTile
 import com.example.code.ui.entrant.TileText
@@ -74,6 +81,7 @@ each field instead of saving. Given a campsite id, the same form edits that camp
  * @param nav the app's main nav controller, used for back and after saving
  * @param campsiteId id of the campsite to edit, or null to create a new one
  */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun CampsiteCreateScreen(nav: NavController, campsiteId: String? = null) {
     val repo = remember { CampsiteRepository() }
@@ -87,6 +95,8 @@ fun CampsiteCreateScreen(nav: NavController, campsiteId: String? = null) {
     var tags by remember { mutableStateOf("") }
     var latitude by remember { mutableStateOf("") }
     var longitude by remember { mutableStateOf("") }
+    var imagePath by remember { mutableStateOf("") }
+    var editImage by remember { mutableStateOf(false) }
     var rules by remember { mutableStateOf("") }
 
     var errors by remember { mutableStateOf<List<CampsiteField>>(emptyList()) }
@@ -119,6 +129,8 @@ fun CampsiteCreateScreen(nav: NavController, campsiteId: String? = null) {
         )
     }
 
+    var sheetState = rememberModalBottomSheetState ( skipPartiallyExpanded = false )
+
     fun save() {
         val lat = latitude.trim().toDoubleOrNull() ?: 0.0
         val lng = longitude.trim().toDoubleOrNull() ?: 0.0
@@ -127,7 +139,7 @@ fun CampsiteCreateScreen(nav: NavController, campsiteId: String? = null) {
             message = "Fix the highlighted fields"
             return
         }
-        val draft = campsiteDraft(name, location, maxOccupancy, price, description, tags, lat, lng)
+        val draft = campsiteDraft(name, location, maxOccupancy, price, description, tags, lat, lng, imagePath)
             .copy(rules = rules.trim())
         saving = true
         message = null
@@ -165,13 +177,16 @@ fun CampsiteCreateScreen(nav: NavController, campsiteId: String? = null) {
                     onNameChange = { name = it },
                     error = errorOf(CampsiteField.NAME)
                 )
-
-                // TODO: let the owner pick a photo
-                Image(
-                    painter = painterResource(R.drawable.backgroundimg),
+                AsyncImage(
+                    model = imagePath,
+                    placeholder = painterResource(R.drawable.backgroundimg),
+                    error = painterResource(R.drawable.backgroundimg),
                     contentDescription = null,
                     contentScale = ContentScale.Crop,
                     modifier = Modifier.fillMaxWidth().height(180.dp)
+                        .clickable {
+                            editImage = true
+                        }
                 )
 
                 Column(modifier = Modifier.padding(16.dp)) {
@@ -301,6 +316,31 @@ fun CampsiteCreateScreen(nav: NavController, campsiteId: String? = null) {
                         }
                     }
                 }
+            }
+        }
+        if (editImage) {
+            ModalBottomSheet(
+                onDismissRequest = { editImage = false },
+                containerColor = col.BottomSheetBackground,
+                sheetState = sheetState,
+                modifier = Modifier
+                    .padding(horizontal = 10.dp)
+                    .padding(top = 120.dp)
+            ) {
+                ImageOptions(
+                    imagePath,
+                    { uri ->
+                        uploadCampsiteImg(uri, { downloadUrl ->
+                            imagePath = downloadUrl
+                        })
+                        editImage = false
+                    },
+                    {
+                        imagePath = ""
+                        editImage = false
+                    },
+                    { editImage = false }
+                )
             }
         }
     }

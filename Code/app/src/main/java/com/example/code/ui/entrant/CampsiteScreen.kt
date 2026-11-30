@@ -49,6 +49,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
+import coil3.compose.AsyncImage
 import com.example.code.R
 import com.example.code.ui.theme.Purple40
 import com.example.code.col
@@ -108,7 +109,6 @@ fun CampsiteScreen(mainNav: NavController, campsiteId: String) {
     var showReserveDates by remember { mutableStateOf(false) }
     var confirmDeleteImage by remember { mutableStateOf(false)}
     var confirmDeleteCampsite by remember { mutableStateOf(false)}
-
 
     // load the campsite once when the screen opens
     LaunchedEffect(campsiteId) {
@@ -259,6 +259,9 @@ fun CampsiteScreen(mainNav: NavController, campsiteId: String) {
                     busy = true
                     repo.deleteCampsiteImage(campsiteId) { ok ->
                         message = if (ok) "Image deleted" else "Could not delete the image"
+                        if (ok) {
+                            campsite = campsite?.copy(imagePath = "")
+                        }
                         busy = false
                     }
                 }) { Text("Delete") }
@@ -317,6 +320,8 @@ internal fun CampsiteDetailsCard(
     rating: Int = 0,
     reviews: @Composable () -> Unit = {}
 ) {
+    var imPath = campsite.imagePath
+
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -331,8 +336,10 @@ internal fun CampsiteDetailsCard(
         ) {
             Header(campsite, rating)
 
-            Image(
-                painter = campsiteImage(campsite),
+            AsyncImage(
+                model = imPath,
+                placeholder = campsiteImage(campsite),
+                error = campsiteImage(campsite),
                 contentDescription = null,
                 contentScale = ContentScale.Crop,
                 modifier = Modifier.fillMaxWidth().height(180.dp)
