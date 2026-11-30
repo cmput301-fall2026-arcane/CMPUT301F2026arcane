@@ -2,7 +2,14 @@ package com.example.code.rules
 
 import com.example.code.model.Notification
 import com.example.code.model.NotificationType
+/*
+Notification helpers. Provides title for each notification type and summarizes the notifications
+sent from one owner. No Firestore calls.
 
+Roles: Notification Helpers
+
+Current Issues:
+ */
 /***
  * Maps a notification type to a title
  *
@@ -18,7 +25,14 @@ fun notificationTitle(type: NotificationType): String = when (type) {
     NotificationType.MESSAGE -> "Message from the campsite owner"
 }
 
-/** One owner "send", made from the per-recipient documents that share a batchId */
+/** One owner "send", made from the per-recipient documents that share a batchId
+ *
+ * @property batchId id shared by every notification sent
+ * @property content the message that was sent
+ * @property timestamp the time the message was sent
+ * @property recipients number of entrants the message was sent to
+ * @property optedOut the opted out
+ */
 data class SentSummary(
     val batchId: String,
     val content: String,

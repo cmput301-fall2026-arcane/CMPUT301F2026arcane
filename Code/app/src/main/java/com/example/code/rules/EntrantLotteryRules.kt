@@ -7,14 +7,20 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
-/* US 01.01.06 As an entrant, I want to join an active lottery from the campsite details screen
+/*
+US 01.01.06 As an entrant, I want to join an active lottery from the campsite details screen
 US 01.02.01 As an entrant, I want to join the waiting list for a campsite lottery
 US 01.02.02 As an entrant, I want to leave the waiting list for a campsite lottery
 US 01.06.01 As an entrant, I want to view a list of my active reservations
 US 01.06.02 As an entrant, I want to view a list of my past reservations
 
 Works out where an entrant stands with a lottery, what the lottery button should say, and which
-reservations are active. No Firestore calls so they can be unit tested
+reservations are active. Also checks the length and nights of a stay. No Firestore calls so they
+can be unit tested.
+
+Role: Permission Checker
+
+Current Issues:
 */
 
 /** One day in millis. Dates from the date picker are UTC midnights, so nights are this far apart */
@@ -83,14 +89,20 @@ fun entrantLotteryStatus(
     return EntrantLotteryStatus.OPEN
 }
 
-/** Check whether booking period has started
+/**
+ * Check whether booking period has started
  * bookingOpenDate = 0 counts as started
+ *
+ * @param now current time
+ * @param lottery the lottery that was won
+ * @return true if the winner cna start reserving
  */
 fun hasBookingStarted(now: Long, lottery: Lottery): Boolean {
     return lottery.bookingOpenDate <= 0L || now >= lottery.bookingOpenDate
 }
 
-/** Check whether the winners can reserve
+/**
+ * Check whether the winners can reserve
  * @param now the current time
  * @param lottery the lottery that was won
  * @return true if reserving is possible
@@ -127,6 +139,9 @@ fun pickLotteryForCampsite(
 
 /**
  * The text on the lottery button for a status
+ *
+ * @param status entrant's status
+ * @return the string the button label
  */
 fun lotteryButtonLabel(status: EntrantLotteryStatus): String {
     return when (status) {
@@ -145,6 +160,9 @@ fun lotteryButtonLabel(status: EntrantLotteryStatus): String {
 
 /**
  * True if the lottery button does something for this status, false if it's only a label
+ *
+ * @param status entrant's status
+ * @return true if the button can be pressed, false if cannot
  */
 fun canPressLotteryButton(status: EntrantLotteryStatus): Boolean {
     return status == EntrantLotteryStatus.OPEN ||
@@ -185,6 +203,9 @@ fun lotteryStatusMessage(status: EntrantLotteryStatus, lottery: Lottery?): Strin
 
 /**
  * Sort order for the lotteries list: wins first, then entered, then reserved, then the rest
+ *
+ * @param status entrant's status
+ * @return the int position in the list
  */
 fun myLotteryOrder(status: EntrantLotteryStatus): Int {
     return when (status) {
@@ -198,6 +219,9 @@ fun myLotteryOrder(status: EntrantLotteryStatus): Int {
 
 /**
  * Formats a time as a short day in the device's time zone, e.g. "Nov 12"
+ *
+ * @param millis time in milliseconds
+ * @return the string the formatted day
  */
 fun formatDay(millis: Long): String {
     return SimpleDateFormat("MMM d", Locale.getDefault()).format(Date(millis))

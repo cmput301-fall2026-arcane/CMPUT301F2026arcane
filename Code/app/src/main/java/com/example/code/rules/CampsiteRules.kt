@@ -1,9 +1,15 @@
 package com.example.code.rules
 
-/* US 02.01.02 As a campsite owner, I want to provide campsite details
+/*
+US 02.01.02 As a campsite owner, I want to provide campsite details
 
-Checks the details typed into the campsite form. No Firestore calls so they can be unit tested.
-The form is expected to stop and show the errors instead of saving
+Validation for campsite form. Checks the details typed into the campsite form. No Firestore calls
+so they can be unit tested. The form is expected to stop and show the errors instead of saving. No
+Firestore calls, allows for unit testing.
+
+Role: Permission Checker
+
+Current Issues:
 */
 
 /**

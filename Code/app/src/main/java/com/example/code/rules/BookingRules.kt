@@ -2,10 +2,16 @@ package com.example.code.rules
 
 import com.example.code.model.Lottery
 
-/* US 02.04.04 As a campsite owner, I want to set a booking period
+/*
+US 02.04.04 As a campsite owner, I want to set a booking period
 
-Checks for the booking period of a lottery which is how long the winners have to book before the
-offer goes away
+The rules for the booking period of a lottery (how long the user has to reserve a spot after
+winning). Checks if the user is able to book after winning, if the booking period has expired, and
+shows the lottery status in text. No calls to Firestore (allows unit testing).
+
+Role: Permission Checker
+
+Current Issues:
 */
 
 /**

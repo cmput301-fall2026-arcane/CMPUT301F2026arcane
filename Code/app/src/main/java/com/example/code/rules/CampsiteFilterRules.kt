@@ -7,6 +7,16 @@ import java.util.Date
 import java.util.Locale
 import java.util.TimeZone
 
+/*
+Filters through entrant's campsite list. Matches campsite based off of search box and chosen
+filters: location, guests, dates. No Firestore calls (allows for unit testing).
+
+Role: Permission Checker
+
+Current Issue:
+- no filter on dates
+*/
+
 /**
  * What the entrant is filtering the campsite list by. Empty means "any"
  *
@@ -87,6 +97,8 @@ fun filterSummary(filters: CampsiteFilters): String {
 /**
  * Today's date as UTC midnight millis, the format the date picker uses. Used to stop past dates
  * from being picked
+ *
+ * @return the long time in milliseconds
  */
 fun todayUtcMillis(): Long {
     val local = Calendar.getInstance()

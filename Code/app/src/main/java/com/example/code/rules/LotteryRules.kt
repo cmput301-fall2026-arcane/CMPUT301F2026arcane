@@ -5,10 +5,17 @@ import com.example.code.model.LotteryResult
 import com.example.code.model.WaitlistEntry
 import kotlin.random.Random
 
-/* US 02.05.01 As a campsite owner, I want the system to automatically draw winners after the
+/*
+US 02.05.01 As a campsite owner, I want the system to automatically draw winners after the
 registration period ends
 
-Checks for the draw. No Firestore calls so they can be unit tested
+Figures out where the entrant stands within a lottery, what the lottery button says, and which
+lotteries are active. Also checks the length and nights of a story. No Firestore calls so they can
+be unit tested
+
+Role: Permission Checker
+
+Current Issues:
 */
 
 /**

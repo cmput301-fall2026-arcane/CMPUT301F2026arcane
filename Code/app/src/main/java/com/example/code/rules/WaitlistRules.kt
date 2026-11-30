@@ -4,19 +4,41 @@ import com.example.code.model.Campsite
 import com.example.code.model.User
 import java.util.Calendar
 
-/* US 02.09.01 As a campsite owner, I want to view a list of entrants who have joined the waitlist
+/*
+US 02.09.01 As a campsite owner, I want to view a list of entrants who have joined the waitlist
 for my campsite lottery
 US 01.02.01 As an entrant, I want to join the waiting list for a campsite lottery
 US 01.02.02 As an entrant, I want to leave the waiting list for a campsite lottery
 US 02.04.03 As a campsite owner, I want to set a registration period
 
-Checks for the waitlist screens. No Firestore calls so they can be unit tested
+Rules for the waitlist and registration period of a lottery. Checks who is able to view a waitlist,
+if the lottery is full, if the registration is open, if an entrant can leave, and when the lottery
+will eb drawn. Validates registration period  and builds waitlist entry id. No Firestore calls so
+they can be unit tested
+
+Role: Waitlist and Registration Rules
+
+Current Issue:
 */
 
+/**
+ * Checks whether a user can view a campsite's waitlist, only owners are able to do this
+ *
+ * @param actor user performing the action
+ * @param campsite campsite whose waitlist is being viewed
+ * @return true if the campsite has an owner and actors device id matches it, false if it does not
+ */
 fun canViewWaitlist(actor: User, campsite: Campsite): Boolean {
     return campsite.ownerId.isNotEmpty() && campsite.ownerId == actor.deviceId
 }
 
+/**
+ * Checks whether a waitlist has reach capacity. Capacity of 0 means that there is no limit
+ *
+ * @param entrantCount the entrant count
+ * @param capacity most entrants allowed, 0 for no limit
+ * @return true if waitlist is full, false if not
+ */
 fun isWaitlistFull(entrantCount: Int, capacity: Int): Boolean {
     return capacity > 0 && entrantCount >= capacity
 }

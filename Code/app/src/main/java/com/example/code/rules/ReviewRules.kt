@@ -5,7 +5,8 @@ import com.example.code.model.Role
 import java.util.Locale
 import kotlin.math.roundToInt
 
-/* US 01.13.01 As an entrant, I want to give a rating for a campsite
+/*
+US 01.13.01 As an entrant, I want to give a rating for a campsite
 US 01.13.02 As an entrant, I want to post a review for a campsite
 US 03.09.01 As an admin, I want to remove campsite ratings that violate app policy
 US 03.10.01 As an admin, I want to remove campsite reviews that violate app policy
@@ -15,6 +16,10 @@ maximum occupancy, and rating
 Checks a rating or review before it is saved, says who may remove one, and works out the stars shown
 for a campsite. No Firestore calls so they can be unit tested. Any entrant may rate or review any
 campsite because the stories do not ask for a past stay
+
+Role: Rating and Review Rules
+
+Current Issues:
 */
 
 /** The fewest stars a rating can have */
