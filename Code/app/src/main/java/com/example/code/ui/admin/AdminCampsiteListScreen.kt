@@ -45,11 +45,33 @@ import com.example.code.repositories.CampsiteRepository
 import com.example.code.R
 import com.example.code.col
 import com.example.code.ui.navigation.BottomNavBar
+/*
+Shows every campsite to the admin as a live list. Clicking on a card/campsite, opens up the
+campsite's details and reviews for the admin to moderate them. Admin are able to delete the campsite
+after confirmation.
 
+Role: Admin Campsite List Screen
+
+Current Issues:
+- none known
+ */
+
+/**
+ * Shows campsite for admin list
+ *
+ * @property adminCampsite campsite being shown
+ */
 data class AdminCampsiteListItem(
     val adminCampsite: Campsite
 )
 
+/**
+ * Admin campsite listing every campsite. Campsite list is live and tapping into a card goes into
+ * campsite details. From here they are able to delete the campsite once they confirm their decision.
+ *
+ * @param mainNav navigate to the admin reviews screen
+ * @param repo repository that gives the campsites and deletes them
+ */
 @Composable
 fun AdminCampsiteListScreen(mainNav: NavController, repo: CampsiteRepository) {
 
@@ -117,7 +139,13 @@ fun AdminCampsiteListScreen(mainNav: NavController, repo: CampsiteRepository) {
     }
 }
 
-
+/**
+ * A campsite card. One row in the admin campsite list that shows one campsite
+ *
+ * @param item campsite shown
+ * @param onClick called when the card is clicked on
+ * @param onDelete called when the trash icon is clicked on
+ */
 @Composable
 fun ACampsiteCard(item: Campsite, onClick: () -> Unit, onDelete:() -> Unit) {
 

@@ -27,6 +27,16 @@ import androidx.navigation.NavController
 import com.example.code.col
 import com.example.code.ui.navigation.BottomNavBar
 
+/*
+Shows the admin's home screen where it is a menu of buttons. Each button is able to navigate to
+another screen
+
+Role: Admin Home Screen
+
+Current Issues:
+- Manage My Campsites has an empty onClick
+ */
+
 /**
  * Creates a menu button which contains the same format for all for consistency
  *
@@ -59,6 +69,14 @@ private fun MenuButton(label: String, onClick: () -> Unit, height: Dp, modifier:
         }
     }
 }
+
+/**
+ * Home screen for admins
+ *
+ * Shows a welcome message and a grid of menu buttons.
+ *
+ * @param nav navigates to the screen behind each button
+ */
 @Composable
 fun HomeScreen(nav: NavController) {
     Column(
@@ -105,7 +123,9 @@ fun HomeScreen(nav: NavController) {
 
         MenuButton(
             label = "Manage My Campsites",
-            onClick = {},
+            onClick = {
+                nav.navigate("ownerCampsites")
+            },
             height = 100.dp,
             modifier = Modifier.fillMaxWidth()
         )
