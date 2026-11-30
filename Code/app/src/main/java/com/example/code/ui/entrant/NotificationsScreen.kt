@@ -60,7 +60,7 @@ fun NotificationScreen(navController: NavController) {
         val loaded = items
         val currentError = error
         LazyColumn(
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp),
             contentPadding = PaddingValues(bottom = 16.dp),
             modifier = Modifier.fillMaxSize().padding(innerPadding).padding(horizontal = 24.dp)
         ) {
@@ -72,7 +72,7 @@ fun NotificationScreen(navController: NavController) {
             when {
                 currentError != null -> item { Text(currentError, color = Color(0xFFFF8A80)) }
                 loaded == null -> item { CircularProgressIndicator(color = col.CampsiteCardOpen) }
-                loaded.isEmpty() -> item { Text("No notifications yet", color = Color.White.copy(alpha = 0.7f)) }
+                loaded.isEmpty() -> item { Text("No notifications yet", color = Color.White.copy(alpha = 0.7f), fontSize = 14.sp) }
                 else -> items(loaded, key = { it.id }) { n ->
                     NotificationCard(
                         title = notificationTitle(n.type, n.senderName),

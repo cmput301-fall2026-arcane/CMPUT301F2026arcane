@@ -45,6 +45,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
@@ -336,15 +337,43 @@ private fun ReservationDetailsCard(
                         }
                     }
                 }
-                if (canMessage) {
-                    Button(onClick = onMessage, modifier = Modifier.fillMaxWidth()) {
-                        Text("MESSAGE OWNER")
+                Spacer(modifier = Modifier.height(12.dp))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(16.dp)
+                ) {
+                    if (canMessage) {
+                        Button(
+                            onClick = onMessage,
+                            shape = RoundedCornerShape(6.dp),
+                            contentPadding = PaddingValues(horizontal = 8.dp),
+                            colors = ButtonDefaults.buttonColors(containerColor = col.CampsiteCardWaitlist),
+                            modifier = Modifier.weight(1f).height(36.dp)
+                        ) {
+                            Text("MESSAGE OWNER", color = col.CardText, fontSize = 13.sp)
+                        }
+                    }
+                    Button(
+                        onClick = onDownload,
+                        shape = RoundedCornerShape(6.dp),
+                        contentPadding = PaddingValues(horizontal = 8.dp),
+                        colors = ButtonDefaults.buttonColors(containerColor = col.CampsiteCardWaitlist),
+                        modifier = Modifier.weight(1f).height(36.dp)
+                    ) {
+                        Text("DOWNLOAD CSV", color = col.CardText, fontSize = 13.sp)
                     }
                 }
-                Button(onClick = onDownload, modifier = Modifier.fillMaxWidth()) {
-                    Text("DOWNLOAD CSV")
+                status?.let {
+                    Spacer(modifier = Modifier.height(10.dp))
+                    Text(
+                        text = it,
+                        color = col.CardText,
+                        fontSize = 14.sp,
+                        fontWeight = FontWeight.Bold,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.fillMaxWidth()
+                    )
                 }
-                status?.let { Text(it, color = col.CardText, fontSize = 14.sp) }
             }
         }
     }
