@@ -7,6 +7,16 @@ import com.google.firebase.firestore.FirebaseFirestore
 import kotlinx.coroutines.tasks.await
 import kotlin.random.Random
 
+/*
+
+
+Role: Service
+
+Current Issues:
+- Notification cannot be sent out to lottery winners, unless owner looks at the lottery
+(server itself cannot do anything unless prompted)
+*/
+
 /**
  * Lottery class to manage lottery runs.
  *

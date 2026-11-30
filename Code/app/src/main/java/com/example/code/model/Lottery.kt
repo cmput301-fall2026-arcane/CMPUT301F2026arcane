@@ -2,6 +2,16 @@ package com.example.code.model
 
 import com.google.firebase.firestore.DocumentId
 
+/*
+Model class for lottery listings. All lotteries will hold the same data shape, where the Owner will
+be able to build it. The LotteryRepository will save it there from Firestore which will then be
+listed on the screen whether or no there is a lottery at that campsite.
+
+Role: Model
+
+Current Issues:
+*/
+
 /**
  * A lottery listing registered by an owner. A lottery can contain multiple campsites
  *
