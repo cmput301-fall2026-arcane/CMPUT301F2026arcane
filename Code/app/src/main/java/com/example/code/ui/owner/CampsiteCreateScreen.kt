@@ -83,6 +83,7 @@ fun CampsiteCreateScreen(nav: NavController) {
     var tags by remember { mutableStateOf("") }
     var latitude by remember { mutableStateOf("") }
     var longitude by remember { mutableStateOf("") }
+    var rules by remember { mutableStateOf("") }
 
     var errors by remember { mutableStateOf<List<CampsiteField>>(emptyList()) }
     var saving by remember { mutableStateOf(false) }
@@ -97,6 +98,7 @@ fun CampsiteCreateScreen(nav: NavController) {
             return
         }
         val draft = campsiteDraft(name, location, maxOccupancy, price, description, tags, lat, lng)
+            .copy(rules = rules.trim())
         saving = true
         message = null
         repo.registerCampsite(logged_in_device, draft) { ok ->
@@ -208,6 +210,14 @@ fun CampsiteCreateScreen(nav: NavController) {
                         label = "Tags (comma separated)",
                         value = tags,
                         onValueChange = { tags = it }
+                    )
+                    Spacer(modifier = Modifier.height(12.dp))
+
+                    CardField(
+                        label = "Rules and cancellation policy",
+                        value = rules,
+                        onValueChange = { rules = it },
+                        singleLine = false
                     )
                     Spacer(modifier = Modifier.height(20.dp))
 

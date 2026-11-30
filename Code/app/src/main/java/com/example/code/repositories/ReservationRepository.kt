@@ -62,7 +62,8 @@ class ReservationRepository(private val db: FirebaseFirestore = FirebaseFirestor
             deviceId = entrant.deviceId,
             startDate = startDate,
             endDate = endDate,
-            createdAt = System.currentTimeMillis()
+            createdAt = System.currentTimeMillis(),
+            rulesAccepted = true
         )
         val reservationRef = reservationsRef.document(id)
         val nights = nightsOf(startDate, endDate)
