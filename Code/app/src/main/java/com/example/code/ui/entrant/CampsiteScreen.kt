@@ -157,7 +157,7 @@ fun CampsiteScreen(mainNav: NavController, campsiteId: String) {
             EntrantLotteryStatus.JOINED -> showLeaveConfirm = true
             EntrantLotteryStatus.WON -> showReserveDates = true
             EntrantLotteryStatus.RESERVED ->
-                state?.reservation?.let { mainNav.navigate("reservation/${it.id}") }
+                state.reservation?.let { mainNav.navigate("reservation/${it.id}") }
             else -> {}
         }
     }
@@ -182,7 +182,7 @@ fun CampsiteScreen(mainNav: NavController, campsiteId: String) {
                     reviews = { CampsiteReviewsSection(campsiteId) { reviewKey++ } },
                     lotteryLabel = status?.let { lotteryButtonLabel(it) } ?: "LOADING...",
                     lotteryEnabled = status != null && canPressLotteryButton(status) && !busy,
-                    lotteryMessage = message ?: status?.let { lotteryStatusMessage(it, state?.lottery) },
+                    lotteryMessage = message ?: status?.let { lotteryStatusMessage(it, state.lottery) },
                     isAdmin = logged_user_type == Role.ADMIN,
                     onDeleteImage = {confirmDeleteImage = true},
                     onDeleteCampsite = {confirmDeleteCampsite = true},
