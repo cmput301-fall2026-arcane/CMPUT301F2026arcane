@@ -16,12 +16,17 @@ import com.google.zxing.MultiFormatWriter
 import androidx.core.graphics.createBitmap
 import androidx.core.graphics.set
 
-/* Repository that reads and writes campsites in the Firestore "campsites" collection. It saves new
-registered campsites and keeps a live list of old ones for owners. Nothing else touches the Firebase
-for campsites besides this repository and the list is Compose state so the UI redraws when it changes
+/*
+Repository that reads and writes campsites in the Firestore "campsites" collection. It saves new
+registered campsites and keeps a live list of old ones for owners. Also is able to build a QR code
+from the campsite id. Nothing else touches the Firebase for campsites besides this repository and
+the list is Compose state so the UI redraws when it changes.
 
-updating and viewing have not been built yet as well as error logging
- */
+Role: Repository Pattern
+
+Current Issues:
+- Updating and viewing have not been built yet as well as error logging
+*/
 
 /**
  * Loads and creates campsites in Firestore
@@ -33,18 +38,31 @@ class CampsiteRepository (db: FirebaseFirestore = FirebaseFirestore.getInstance(
     private val _myCampsites = mutableStateListOf<Campsite>()
     private var listener: ListenerRegistration? = null
 
+    /**
+     * Campsites owned by the owner are passed to [listenToAll], newest to oldest, and has live updates
+     */
     val myCampsites: List<Campsite> get() = _myCampsites
 
     private val _allCampsites = mutableStateListOf<Campsite>()
     private var allListener: ListenerRegistration? = null
 
-
+    /**
+     * Every campsite is sorted by name and is filled in by [listenToAll], live updates
+     */
     val liveCampsites: List<Campsite> get() = _allCampsites
 
     //Error Messages
+    /**
+     * bool true once the first update from [listenToAll] has been received or failed.
+     */
     var allCampsitesLoaded by mutableStateOf(false)
         private set
 
+    /**
+     * Looks at the campsite collection and keeps [liveCampsites] in sync with it. The function is
+     * called when the screen opens. The list then updates by itself when campsites are either added
+     * or deleted. Campsite that are not able to be read are logged and skipped.
+     */
     fun listenToAll() {
         allListener?.remove()
         allListener = campsitesRef.addSnapshotListener { snapshot, error ->
@@ -67,6 +85,10 @@ class CampsiteRepository (db: FirebaseFirestore = FirebaseFirestore.getInstance(
         }
     }
 
+    /**
+     * Stops the updates started by [listenToAll] and [listenToOwner]. It is called when the screen
+     * closes.
+     */
     fun stopListening() {
         listener?.remove()
         listener = null
@@ -75,6 +97,13 @@ class CampsiteRepository (db: FirebaseFirestore = FirebaseFirestore.getInstance(
     }
 
     //Campsite Details
+    /**
+     * Loads one campsite one at a time. The result arrives in [onDone]
+     *
+     * @param id the campsites id, if there is no id them it is given null
+     * @param onDone called with the campsite, or null it if does not exist or cannot be accessed
+     * @param onError called if the read fails
+     */
     fun loadCampsite(id: String, onDone: (Campsite?) -> Unit, onError: (Exception) -> Unit = {}) {
         if (id.isEmpty()) {
             onDone(null)
@@ -239,6 +268,16 @@ class CampsiteRepository (db: FirebaseFirestore = FirebaseFirestore.getInstance(
         return campsites
     }
 
+    /**
+     * Gives a QR code that holds the campsite id. The code is white on a transparent background
+     * (can only be shown up on dark background)
+     *
+     * @param id campsite id
+     *
+     * @return the QR code as an image
+     *
+     * @throws com.google.zxing.WriterException if the id is unable to turn into QR code
+     */
     fun generateQr(id: String): Bitmap {
         val bitMatrix = MultiFormatWriter().encode(id, BarcodeFormat.QR_CODE, 512, 512)
         val bitmap = createBitmap(512, 512, Bitmap.Config.ARGB_8888)

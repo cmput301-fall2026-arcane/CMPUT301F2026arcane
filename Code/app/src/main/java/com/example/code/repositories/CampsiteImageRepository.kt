@@ -5,15 +5,33 @@ import com.google.firebase.storage.FirebaseStorage
 
 /* US 02.01.02 As a campsite owner, I want to provide campsite details
 
-The optional campsite photo. The form picks an image from the gallery and hands the uri here,
-and the download url that comes back is what gets saved on the campsite
+The file handles the optional campsite photo. The form picks an image from the gallery and hands the uri here,
+and the download url that comes back is what gets saved on the campsite. The image is saved into
+both campsite imageURL and image path so that the photo can be later shown and deleted when owner
+removes it or the campsite is removed.
+
+Role: Repository Pattern
+
+Current Issues:
 */
 
 /**
  * The outcome of an upload
  */
 sealed class ImageResult {
+    /**
+     * Photo was uploaded
+     *
+     * @property url download url to save on campsite
+     * @property path storage path of the photo, used later on so it can be deleted if needed
+     */
     data class Success(val url: String, val path: String) : ImageResult()
+
+    /**
+     * Upload failed
+     *
+     * @property message message of why it failed which is shown to the owner
+     */
     data class Failure(val message: String) : ImageResult()
 }
 
