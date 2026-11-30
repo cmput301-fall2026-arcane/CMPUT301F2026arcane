@@ -31,6 +31,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -56,6 +57,7 @@ import com.example.code.logged_in_device
 import com.example.code.repositories.CampsiteRepository
 import com.example.code.rules.CampsiteField
 import com.example.code.rules.campsiteDraft
+import com.example.code.rules.campsiteFormValues
 import com.example.code.rules.errorFor
 import com.example.code.rules.validateCampsite
 import com.example.code.ui.components.ImageOptions
@@ -70,18 +72,20 @@ US 02.01.02 As a campsite owner, I want to provide campsite details
 
 The campsite details card from the entrant side, with every detail turned into a field the owner
 can fill in. Checks the form with validateCampsite before saving and shows what is wrong under
-each field instead of saving
+each field instead of saving. Given a campsite id, the same form edits that campsite instead
 */
 
 /**
- * Lets an owner fill in a new campsite and save it to Firestore
+ * Lets an owner fill in a new campsite and save it to Firestore, or edit an existing one
  *
  * @param nav the app's main nav controller, used for back and after saving
+ * @param campsiteId id of the campsite to edit, or null to create a new one
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun CampsiteCreateScreen(nav: NavController) {
+fun CampsiteCreateScreen(nav: NavController, campsiteId: String? = null) {
     val repo = remember { CampsiteRepository() }
+    val editing = campsiteId != null
 
     var name by remember { mutableStateOf("") }
     var location by remember { mutableStateOf("") }
@@ -97,6 +101,32 @@ fun CampsiteCreateScreen(nav: NavController) {
     var errors by remember { mutableStateOf<List<CampsiteField>>(emptyList()) }
     var saving by remember { mutableStateOf(false) }
     var message by remember { mutableStateOf<String?>(null) }
+    // when editing, saving waits until the current details have filled the form
+    var loaded by remember { mutableStateOf(!editing) }
+
+    LaunchedEffect(campsiteId) {
+        if (campsiteId == null) return@LaunchedEffect
+        repo.loadCampsite(
+            campsiteId,
+            { campsite ->
+                if (campsite == null) {
+                    message = "Could not find this campsite"
+                } else {
+                    val values = campsiteFormValues(campsite)
+                    name = values[0]
+                    location = values[1]
+                    maxOccupancy = values[2]
+                    price = values[3]
+                    description = values[4]
+                    tags = values[5]
+                    latitude = values[6]
+                    longitude = values[7]
+                    loaded = true
+                }
+            },
+            { message = "Could not load the campsite" }
+        )
+    }
 
     var sheetState = rememberModalBottomSheetState ( skipPartiallyExpanded = false )
 
@@ -111,11 +141,13 @@ fun CampsiteCreateScreen(nav: NavController) {
         val draft = campsiteDraft(name, location, maxOccupancy, price, description, tags, lat, lng, imagePath)
         saving = true
         message = null
-        repo.registerCampsite(logged_in_device, draft) { ok ->
+        val onSaved: (Boolean) -> Unit = { ok ->
             saving = false
             if (ok) nav.popBackStack()
             else message = "Could not save the campsite. Try again"
         }
+        if (campsiteId != null) repo.editCampsite(campsiteId, draft, onSaved)
+        else repo.registerCampsite(logged_in_device, draft, onSaved)
     }
 
     fun errorOf(field: CampsiteField): String? =
@@ -253,7 +285,7 @@ fun CampsiteCreateScreen(nav: NavController) {
                         }
                         Button(
                             onClick = { save() },
-                            enabled = !saving,
+                            enabled = !saving && loaded,
                             shape = RoundedCornerShape(6.dp),
                             contentPadding = PaddingValues(horizontal = 8.dp),
                             colors = ButtonDefaults.buttonColors(
@@ -263,7 +295,11 @@ fun CampsiteCreateScreen(nav: NavController) {
                             modifier = Modifier.width(190.dp).height(36.dp)
                         ) {
                             Text(
-                                text = if (saving) "SAVING..." else "CREATE CAMPSITE",
+                                text = when {
+                                    saving -> "SAVING..."
+                                    editing -> "SAVE CHANGES"
+                                    else -> "CREATE CAMPSITE"
+                                },
                                 color = col.CardText.copy(alpha = if (saving) 0.6f else 1f),
                                 fontSize = 13.sp
                             )

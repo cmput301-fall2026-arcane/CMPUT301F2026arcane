@@ -1,6 +1,15 @@
 package com.example.code.ui.entrant
 
 import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.width
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import com.example.code.rules.formatDateRange
 import androidx.compose.foundation.background
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.layout.Arrangement
@@ -26,7 +35,6 @@ import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
-import com.example.code.model.Campsite
 import com.example.code.model.Reservation
 import com.example.code.repositories.ReservationRepository
 import com.example.code.col
@@ -107,15 +115,47 @@ fun ReservationsScreen(nav: NavController) {
     }
 }
 
+/** Red used to flag a cancelled reservation, dark enough to read on the green cards */
+val CancelledRed = Color(0xFFB3261E)
+
 /**
- * One reservation, drawn like a campsite card. Cancelled ones say so after the name
+ * One reservation, drawn like a campsite card with its dates. Cancelled ones say so in red next
+ * to the dates
  */
 @Composable
 private fun ReservationCard(reservation: Reservation, onClick: () -> Unit) {
-    val name = if (reservation.cancelled) {
-        "${reservation.campsiteName} (cancelled)"
-    } else {
-        reservation.campsiteName
+    val cardColor = if (reservation.cancelled) col.CampsiteCardWaitlist else col.CampsiteCardOpen
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(12.dp))
+            .background(cardColor)
+            .clickable(onClick = onClick)
+            .padding(horizontal = 16.dp, vertical = 10.dp)
+    ) {
+        Text(
+            text = reservation.campsiteName,
+            color = col.CardText,
+            fontSize = 15.sp,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                text = formatDateRange(reservation.startDate, reservation.endDate),
+                color = col.CardText,
+                fontSize = 13.sp
+            )
+            if (reservation.cancelled) {
+                Spacer(modifier = Modifier.width(8.dp))
+                Text(
+                    text = "Reservation cancelled",
+                    color = CancelledRed,
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.Bold
+                )
+            }
+        }
     }
     var imPath by remember(reservation.campsiteId) {
         mutableStateOf("")

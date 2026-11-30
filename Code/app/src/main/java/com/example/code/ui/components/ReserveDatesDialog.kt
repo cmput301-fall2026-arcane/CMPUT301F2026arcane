@@ -25,12 +25,16 @@ the campsite first so they are greyed out
  * @param campsiteId id of the campsite being booked
  * @param onConfirm called with the first and last night (UTC midnight millis) when OK is tapped
  * @param onDismiss called when the dialog is closed without picking
+ * @param firstNight first night the lottery gives away, 0 for no limit
+ * @param lastNight last night the lottery gives away, 0 for no limit
  */
 @Composable
 fun ReserveDatesDialog(
     campsiteId: String,
     onConfirm: (startDate: Long, endDate: Long) -> Unit,
-    onDismiss: () -> Unit
+    onDismiss: () -> Unit,
+    firstNight: Long = 0L,
+    lastNight: Long = 0L
 ) {
     val reservations = remember { ReservationRepository() }
     var booked by remember { mutableStateOf<Set<Long>?>(null) }
@@ -60,7 +64,9 @@ fun ReserveDatesDialog(
             checkStay = true,
             title = "Pick your nights (up to $MAX_STAY_NIGHTS)",
             onConfirm = { start, end -> if (start != null) onConfirm(start, end ?: start) },
-            onDismiss = onDismiss
+            onDismiss = onDismiss,
+            firstAllowed = firstNight.takeIf { it > 0L },
+            lastAllowed = lastNight.takeIf { it > 0L }
         )
     }
 }

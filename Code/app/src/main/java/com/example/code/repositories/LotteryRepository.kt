@@ -42,6 +42,15 @@ class LotteryRepository(db: FirebaseFirestore = FirebaseFirestore.getInstance())
     }
 
     /**
+     * Loads every lottery, used by the campsite list to filter by the nights each lottery gives away
+     *
+     * @return all lotteries
+     */
+    suspend fun allLotteries(): List<Lottery> {
+        return lotteriesRef.get().await().documents.mapNotNull { toLottery(it) }
+    }
+
+    /**
      * Loads lotteries by id. Missing ids are skipped
      *
      * @param ids ids of the lotteries to load

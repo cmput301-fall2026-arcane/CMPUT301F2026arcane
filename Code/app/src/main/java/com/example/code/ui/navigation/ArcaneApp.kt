@@ -51,6 +51,7 @@ import com.example.code.ui.entrant.ScannerScreen
 import com.example.code.users
 import com.example.code.ui.admin.AdminReviewsScreen
 import com.example.code.ui.owner.OwnerReservationsScreen
+import com.example.code.ui.components.ReservationMessagesScreen
 
 @Composable
 fun ArcaneApp() {
@@ -111,6 +112,9 @@ fun ArcaneApp() {
         composable("reservation/{reservationId}") { entry ->
             ReservationDetailScreen(mainNavCon, entry.arguments?.getString("reservationId") ?: "")
         }
+        composable("reservationMessages/{reservationId}") { entry ->
+            ReservationMessagesScreen(mainNavCon, entry.arguments?.getString("reservationId") ?: "")
+        }
         composable("ownerCampsites") { CampsiteOwnerListPage(mainNavCon) }
         composable("ownerReservations/{campsiteId}") { entry ->
             OwnerReservationsScreen(mainNavCon, entry.arguments?.getString("campsiteId") ?: "")
@@ -119,6 +123,9 @@ fun ArcaneApp() {
             OwnerBookingCalendarScreen(mainNavCon, entry.arguments?.getString("campsiteId") ?: "")
         }
         composable("ownerCreateCampsite") { CampsiteCreateScreen(mainNavCon) }
+        composable("ownerEditCampsite/{campsiteId}") { entry ->
+            CampsiteCreateScreen(mainNavCon, entry.arguments?.getString("campsiteId") ?: "")
+        }
         composable("ownerSentNotifications/{campsiteId}") { entry ->
             OwnerSentNotificationsScreen(mainNavCon, entry.arguments?.getString("campsiteId") ?: "")
         }

@@ -45,8 +45,6 @@ import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
 import coil3.compose.AsyncImage
 import com.example.code.col
-import com.example.code.logged_in_device
-import com.example.code.logged_in_name
 import com.example.code.services.NotificationService
 import com.example.code.services.loadCampsiteNow
 import com.example.code.model.Campsite
@@ -59,7 +57,6 @@ import com.example.code.ui.navigation.BottomNavBar
 import com.example.code.rules.formatDateRange
 import com.example.code.rules.reservationCsv
 import com.example.code.ui.components.CampsiteCalendarView
-import com.example.code.ui.components.ComposeMessageDialog
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -73,7 +70,6 @@ US 01.06.02 As an entrant, I want to view a list of my past reservations
 Details of one reservation: the campsite, the booked nights on a calendar, and a Cancel
 Reservation button that only shows while the reservation is still active
 
-Not built yet: the View Messages button from the design
 */
 
 // TODO: move into Color.kt
@@ -97,7 +93,6 @@ fun ReservationDetailScreen(nav: NavController, reservationId: String) {
     var error by remember { mutableStateOf<String?>(null) }
     var busy by remember { mutableStateOf(false) }
     var showCancelConfirm by remember { mutableStateOf(false) }
-    var showMessage by remember { mutableStateOf(false) }
     var status by remember { mutableStateOf<String?>(null) }
     val context = LocalContext.current
     val saveCsv = rememberLauncherForActivityResult(
@@ -158,10 +153,8 @@ fun ReservationDetailScreen(nav: NavController, reservationId: String) {
                     ) && !busy,
                     onBack = { nav.popBackStack() },
                     onCancel = { showCancelConfirm = true },
-                    canMessage = isReservationActive(loaded, todayUtcMillis()) &&
-                        !campsite?.ownerId.isNullOrEmpty(),
                     status = status,
-                    onMessage = { showMessage = true },
+                    onMessage = { nav.navigate("reservationMessages/${loaded.id}") },
                     onDownload = { saveCsv.launch("reservation.csv") }
                 )
             }
@@ -197,35 +190,6 @@ fun ReservationDetailScreen(nav: NavController, reservationId: String) {
             }
         )
     }
-
-    val toMessage = reservation
-    val ownerId = campsite?.ownerId
-    if (showMessage && toMessage != null && ownerId != null) {
-        ComposeMessageDialog(
-            title = "Message campsite owner",
-            onDismiss = { showMessage = false },
-            onSend = { text ->
-                scope.launch {
-                    status = try {
-                        val delivered = notifications.sendMessage(
-                            reservation = toMessage,
-                            senderId = logged_in_device,
-                            senderName = logged_in_name,
-                            recipientId = ownerId,
-                            content = text,
-                        )
-                        if (delivered) "Message sent"
-                        else "Could not send the message"
-                    } catch (e: CancellationException) {
-                        throw e
-                    } catch (e: Exception) {
-                        "Could not send the message"
-                    }
-                    showMessage = false
-                }
-            }
-        )
-    }
 }
 
 /**
@@ -235,9 +199,8 @@ fun ReservationDetailScreen(nav: NavController, reservationId: String) {
  * @param campsite the booked campsite, or null if it couldn't be loaded
  * @param canCancel true shows the Cancel Reservation button
  * @param onBack called when the back button is tapped
- * @param canMessage true shows the Message Owner button
  * @param status result of the last message or download, or null
- * @param onMessage called when Message Owner is tapped
+ * @param onMessage called when Messages is tapped
  * @param onDownload called when Download CSV is tapped
  */
 @Composable
@@ -247,7 +210,6 @@ private fun ReservationDetailsCard(
     canCancel: Boolean,
     onBack: () -> Unit,
     onCancel: () -> Unit,
-    canMessage: Boolean,
     status: String?,
     onMessage: () -> Unit,
     onDownload: () -> Unit
@@ -292,7 +254,12 @@ private fun ReservationDetailsCard(
                     fontWeight = FontWeight.Bold
                 )
                 if (reservation.cancelled) {
-                    Text("This reservation was cancelled", color = col.CardText, fontSize = 14.sp)
+                    Text(
+                        "This reservation has been cancelled",
+                        color = CancelledRed,
+                        fontSize = 14.sp,
+                        fontWeight = FontWeight.Bold
+                    )
                 }
                 campsite?.let {
                     Spacer(modifier = Modifier.height(8.dp))
@@ -338,17 +305,16 @@ private fun ReservationDetailsCard(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(16.dp)
                 ) {
-                    if (canMessage) {
-                        Button(
-                            onClick = onMessage,
-                            shape = RoundedCornerShape(6.dp),
-                            contentPadding = PaddingValues(horizontal = 8.dp),
-                            colors = ButtonDefaults.buttonColors(containerColor = col.CampsiteCardWaitlist),
-                            modifier = Modifier.weight(1f).height(36.dp)
-                        ) {
-                            Text("MESSAGE OWNER", color = col.CardText, fontSize = 13.sp)
-                        }
+                    Button(
+                        onClick = onMessage,
+                        shape = RoundedCornerShape(6.dp),
+                        contentPadding = PaddingValues(horizontal = 8.dp),
+                        colors = ButtonDefaults.buttonColors(containerColor = col.CampsiteCardWaitlist),
+                        modifier = Modifier.weight(1f).height(36.dp)
+                    ) {
+                        Text("MESSAGES", color = col.CardText, fontSize = 13.sp)
                     }
+
                     Button(
                         onClick = onDownload,
                         shape = RoundedCornerShape(6.dp),
