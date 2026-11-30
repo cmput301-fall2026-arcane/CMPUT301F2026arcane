@@ -30,7 +30,16 @@ class ComposeMessageDialogTest {
     @Test
     fun dialogShowsRecipientCount() {
         showDialog()
-        composeRule.onNodeWithText("Message 3 entrants").assertIsDisplayed()
+        composeRule.onNodeWithText("Message 3").assertIsDisplayed()
+    }
+
+    // US 01.14.01, US 02.12.01
+    @Test
+    fun dialogShowsACustomTitle() {
+        composeRule.setContent {
+            ComposeMessageDialog(title = "Message campsite owner", onDismiss = {}, onSend = {})
+        }
+        composeRule.onNodeWithText("Message campsite owner").assertIsDisplayed()
     }
 
     @Test

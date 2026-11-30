@@ -6,6 +6,7 @@ import com.example.code.model.Notification
 import com.example.code.model.NotificationType
 import com.example.code.model.Reservation
 import com.example.code.model.WaitlistEntry
+import com.example.code.rules.formatDateRange
 import com.example.code.rules.resultId
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.ListenerRegistration
@@ -51,6 +52,7 @@ class NotificationService(
      * Batches Firestore writes so notifications are sent if all succeeds or none at all
      *
      * @param senderId id of user sending the notification
+     * @param senderName name of user sending the notification
      * @param recipientIds ids of recipients to send notifications to
      * @param type type of notification
      * @param title notification title
@@ -63,6 +65,7 @@ class NotificationService(
      */
     private suspend fun send(
         senderId: String,
+        senderName: String = "",
         recipientIds: List<String>,
         type: NotificationType,
         title: String,
@@ -84,6 +87,7 @@ class NotificationService(
                     notificationsRef.document(),
                     Notification(
                         senderId = senderId,
+                        senderName = senderName,
                         recipientId = recipientId,
                         type = type,
                         title = title,
@@ -195,6 +199,7 @@ class NotificationService(
      * Sends a notification to all entrants in a waitlist
      *
      * @param ownerId id of the campsite owner
+     * @param ownerName name of the campsite owner
      * @param lotteryId id of the lottery
      * @param content notification content
      *
@@ -202,6 +207,7 @@ class NotificationService(
      */
     suspend fun sendToWaitlist(
         ownerId: String,
+        ownerName: String,
         lotteryId: String,
         content: String
     ): Int {
@@ -210,12 +216,45 @@ class NotificationService(
             .map { it.deviceId }
         return send(
             senderId = ownerId,
+            senderName = ownerName,
             recipientIds = recipients,
             type = NotificationType.MESSAGE,
             title = "Waitlist Notification",
             content = content,
             lotteryId = lotteryId,
         )
+    }
+
+    /**
+     * Sends a message about a reservation, between the entrant and the campsite owner
+     *
+     * @param reservation the reservation the message is about
+     * @param senderId device id of the sender
+     * @param senderName name of the sender
+     * @param recipientId device id of the recipient
+     * @param content the message
+     *
+     * @return true if the recipient will see it, false if they opted out
+     */
+    suspend fun sendMessage(
+        reservation: Reservation,
+        senderId: String,
+        senderName: String,
+        recipientId: String,
+        content: String,
+    ): Boolean {
+        val dates = formatDateRange(reservation.startDate, reservation.endDate)
+        return send(
+            senderId = senderId,
+            senderName = senderName,
+            recipientIds = listOf(recipientId),
+            type = NotificationType.MESSAGE,
+            title = "Reservation Message",
+            content = "${reservation.campsiteName}, $dates:\n$content",
+            campsiteId = reservation.campsiteId,
+            lotteryId = reservation.lotteryId,
+            reservationId = reservation.id,
+        ) == 1
     }
 
     /**

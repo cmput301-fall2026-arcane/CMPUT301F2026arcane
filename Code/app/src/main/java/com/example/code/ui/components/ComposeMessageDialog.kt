@@ -11,12 +11,17 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 
 @Composable
-fun ComposeMessageDialog(recipients: Int, onDismiss: () -> Unit, onSend: (String) -> Unit) {
+fun ComposeMessageDialog(
+    recipients: Int = 1,
+    onDismiss: () -> Unit,
+    onSend: (String) -> Unit,
+    title: String = "Message $recipients"
+) {
     var text by remember { mutableStateOf("") }
     var sending by remember { mutableStateOf(false) }
     AlertDialog(
         onDismissRequest = { if (!sending) onDismiss() },
-        title = { Text("Message $recipients entrants") },
+        title = { Text(title) },
         text = {
             OutlinedTextField(
                 value = text,

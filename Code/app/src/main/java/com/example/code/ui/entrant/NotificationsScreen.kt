@@ -75,7 +75,7 @@ fun NotificationScreen(navController: NavController) {
                 loaded.isEmpty() -> item { Text("No notifications yet", color = Color.White.copy(alpha = 0.7f)) }
                 else -> items(loaded, key = { it.id }) { n ->
                     NotificationCard(
-                        title = notificationTitle(n.type),
+                        title = notificationTitle(n.type, n.senderName),
                         body = n.content,
                         time = format.format(Date(n.timestamp)),
                         unread = !n.read,

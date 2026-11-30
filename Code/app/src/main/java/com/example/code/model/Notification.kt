@@ -18,6 +18,7 @@ enum class NotificationType {
  *
  * @property id Firestore doc id
  * @property senderId user id of the sender
+ * @property senderName name of the sender when it was sent, empty for system notifications
  * @property recipientId user id of the recipient
  * @property type type of notification
  * @property content text of the notification
@@ -32,6 +33,7 @@ enum class NotificationType {
 data class Notification(
     @DocumentId val id: String = "",
     val senderId: String = "",
+    val senderName: String = "",
     val recipientId: String = "",
     val type: NotificationType = NotificationType.MESSAGE,
     val title: String = "",

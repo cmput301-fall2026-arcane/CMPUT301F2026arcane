@@ -7,15 +7,16 @@ import com.example.code.model.NotificationType
  * Maps a notification type to a title
  *
  * @param type the notification type
+ * @param name name of the sender, only used for messages
  *
  * @return title string
  */
-fun notificationTitle(type: NotificationType): String = when (type) {
+fun notificationTitle(type: NotificationType, name: String = ""): String = when (type) {
     NotificationType.LOTTERY_WON -> "You won the lottery!"
     NotificationType.LOTTERY_LOST -> "Lottery result"
     NotificationType.RESERVATION_CONFIRMED -> "Reservation confirmed"
     NotificationType.RESERVATION_CANCELLED -> "Reservation cancelled"
-    NotificationType.MESSAGE -> "Message from the campsite owner"
+    NotificationType.MESSAGE -> "Message from ${name.ifEmpty { "Arcane user" }}"
 }
 
 /** One owner "send", made from the per-recipient documents that share a batchId */

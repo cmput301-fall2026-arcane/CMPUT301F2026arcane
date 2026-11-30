@@ -35,6 +35,7 @@ import com.example.code.ui.owner.OwnerSentNotificationsScreen
 import com.example.code.ui.entrant.ScannerScreen
 import com.example.code.users
 import com.example.code.ui.admin.AdminReviewsScreen
+import com.example.code.ui.owner.OwnerReservationsScreen
 
 @Composable
 fun ArcaneApp() {
@@ -74,6 +75,9 @@ fun ArcaneApp() {
             ReservationDetailScreen(mainNavCon, entry.arguments?.getString("reservationId") ?: "")
         }
         composable("ownerCampsites") { CampsiteOwnerListPage(mainNavCon) }
+        composable("ownerReservations/{campsiteId}") { entry ->
+            OwnerReservationsScreen(mainNavCon, entry.arguments?.getString("campsiteId") ?: "")
+        }
         composable("ownerSentNotifications/{campsiteId}") { entry ->
             OwnerSentNotificationsScreen(mainNavCon, entry.arguments?.getString("campsiteId") ?: "")
         }
