@@ -92,6 +92,8 @@ fun localDayTime(utcDay: Long, minuteOfDay: Int, zone: TimeZone = TimeZone.getDe
  * @param registrationEndTime minutes since midnight registration closes, or null for end of day
  * @param bookingStartTime minutes since midnight booking opens, or null for start of day
  * @param bookingEndTime minutes since midnight booking closes, or null for end of day
+ * @param stayStart first night of the stay the winners get, from the date picker, or null
+ * @param stayEnd last night of the stay the winners get, from the date picker, or null
  * @return the lottery to save, or what is wrong with the form
  */
 fun newLottery(
@@ -107,7 +109,9 @@ fun newLottery(
     registrationStartTime: Int? = null,
     registrationEndTime: Int? = null,
     bookingStartTime: Int? = null,
-    bookingEndTime: Int? = null
+    bookingEndTime: Int? = null,
+    stayStart: Long? = null,
+    stayEnd: Long? = null
 ): NewLotteryCheck {
     if (campsiteId.isEmpty()) return NewLotteryCheck.Problem("Missing campsite")
 
@@ -154,6 +158,9 @@ fun newLottery(
             ?.let { return NewLotteryCheck.Problem(it) }
     }
 
+    validateStayDates(registrationEnd, bookingStart, stayStart, stayEnd)
+        ?.let { return NewLotteryCheck.Problem(it) }
+
     return NewLotteryCheck.Ok(
         Lottery(
             campsites = listOf(campsiteId),
@@ -162,9 +169,32 @@ fun newLottery(
             closeDate = closesAt,
             bookingOpenDate = bookingOpensAt,
             bookingCloseDate = bookingClosesAt,
-            capacity = limit
+            capacity = limit,
+            stayStartDate = stayStart ?: 0L,
+            stayEndDate = stayEnd ?: stayStart ?: 0L
         )
     )
+}
+
+/**
+ * Checks the stay a lottery gives away, i.e. the nights the winners can reserve. All days are
+ * picker days (UTC midnight millis)
+ *
+ * @param registrationEnd last day of registration
+ * @param bookingStart first day winners can reserve, or null if there is no booking period
+ * @param stayStart first night of the stay, or null if not picked
+ * @param stayEnd last night of the stay, or null if not picked
+ * @return null if the stay is valid, otherwise what is wrong
+ */
+fun validateStayDates(registrationEnd: Long, bookingStart: Long?, stayStart: Long?, stayEnd: Long?): String? {
+    if (stayStart == null) return "Pick the stay dates the winners get"
+    val last = stayEnd ?: stayStart
+    return when {
+        last < stayStart -> "The stay must end after it starts"
+        stayStart <= registrationEnd -> "The stay must start after registration ends"
+        bookingStart != null && last < bookingStart -> "The stay can't end before booking opens"
+        else -> null
+    }
 }
 
 /**

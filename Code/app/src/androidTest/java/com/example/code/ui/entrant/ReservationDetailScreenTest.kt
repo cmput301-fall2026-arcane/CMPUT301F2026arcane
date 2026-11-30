@@ -115,6 +115,12 @@ class ReservationDetailScreenTest {
     }
 
     @Test
+    fun cancelledReservationIsFlagged() {
+        show(activeReservation.copy(cancelled = true))
+        composeRule.onNodeWithText("This reservation has been cancelled").assertIsDisplayed()
+    }
+
+    @Test
     fun failedSaveShowsAMessage() {
         show(picked = Uri.fromFile(File("/no-such-folder/reservation.csv")))
         press("DOWNLOAD CSV")

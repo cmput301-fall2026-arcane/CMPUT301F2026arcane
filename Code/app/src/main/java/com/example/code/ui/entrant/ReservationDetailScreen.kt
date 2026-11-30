@@ -291,7 +291,12 @@ private fun ReservationDetailsCard(
                     fontWeight = FontWeight.Bold
                 )
                 if (reservation.cancelled) {
-                    Text("This reservation was cancelled", color = col.CardText, fontSize = 14.sp)
+                    Text(
+                        "This reservation has been cancelled",
+                        color = CancelledRed,
+                        fontSize = 14.sp,
+                        fontWeight = FontWeight.Bold
+                    )
                 }
                 campsite?.let {
                     Spacer(modifier = Modifier.height(8.dp))

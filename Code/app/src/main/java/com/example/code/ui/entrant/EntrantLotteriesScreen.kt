@@ -188,6 +188,8 @@ fun MyLotteriesScreen(nav: NavController) {
         val site = row.campsite ?: return@let
         ReserveDatesDialog(
             campsiteId = site.id,
+            firstNight = row.lottery.stayStartDate,
+            lastNight = row.lottery.stayEndDate,
             onConfirm = { start, end ->
                 reserving =null
                 scope.launch {

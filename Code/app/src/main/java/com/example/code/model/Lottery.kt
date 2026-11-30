@@ -20,6 +20,8 @@ Current Issues:
  * @param numWinners number of winners
  * @param openDate date the lottery opens
  * @param closeDate date the lottery closes
+ * @param stayStartDate first night of the stay being given away, UTC midnight millis. 0 if none
+ * @param stayEndDate last night of the stay being given away, UTC midnight millis. 0 if none
  */
 data class Lottery(
     @DocumentId val id: String = "",
@@ -30,6 +32,8 @@ data class Lottery(
     val bookingOpenDate: Long = 0L,
     val bookingCloseDate: Long = 0L,
     val capacity: Int = 0,
+    val stayStartDate: Long = 0L,
+    val stayEndDate: Long = 0L,
 
 ) {
     val createdAt: Long = System.currentTimeMillis()

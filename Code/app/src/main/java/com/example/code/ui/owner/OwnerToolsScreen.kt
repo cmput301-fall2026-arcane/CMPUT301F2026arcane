@@ -106,7 +106,7 @@ fun OwnerToolsScreen(nav: NavController, campsiteId: String) {
             ) {
                 MenuButton(
                     label = "Edit Campsite Details",
-                    onClick = {}, // TODO open the campsite details editor
+                    onClick = { nav.navigate("ownerEditCampsite/$campsiteId") },
                     height = 75.dp,
                     modifier = Modifier.weight(1f)
                 )
