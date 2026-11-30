@@ -105,4 +105,46 @@ class OwnerReservationsScreenTest {
         composeRule.onNodeWithText("Message entrant").assertDoesNotExist()
         assertTrue(firestore.notifications().isEmpty())
     }
+
+    // US 02.12.01
+    @Test
+    fun pastTabShowsOnlyPastStays() {
+        show(
+            activeReservation.by("d1"),
+            activeReservation.by("d2").copy(cancelled = true),
+            pastReservation.by("d3")
+        )
+        composeRule.waitForText("Entrant d1")
+        composeRule.tap("Past")
+        composeRule.waitForText("Entrant d3")
+        composeRule.onNodeWithText("Entrant d1").assertDoesNotExist()
+        composeRule.onNodeWithText("Entrant d2").assertDoesNotExist()
+        composeRule.onNodeWithText("Cancel reservation").assertDoesNotExist()
+    }
+
+    // US 02.12.02
+    @Test
+    fun cancelledTabShowsOnlyCancelledStays() {
+        show(
+            activeReservation.by("d1"),
+            activeReservation.by("d2").copy(cancelled = true),
+            pastReservation.by("d3")
+        )
+        composeRule.waitForText("Entrant d1")
+        composeRule.tap("Cancelled")
+        composeRule.waitForText("Entrant d2")
+        composeRule.onNodeWithText("Entrant d1").assertDoesNotExist()
+        composeRule.onNodeWithText("Entrant d3").assertDoesNotExist()
+    }
+
+    // US 02.12.02
+    @Test
+    fun cancellingAsksForConfirmationFirst() {
+        show(activeReservation.by("d1"))
+        composeRule.tap("Cancel reservation")
+        composeRule.onNodeWithText("Cancel this reservation?").assertIsDisplayed()
+        composeRule.onNodeWithText("Keep it").performClick()
+        composeRule.onNodeWithText("Cancel this reservation?").assertDoesNotExist()
+        assertTrue(firestore.notifications().isEmpty())
+    }
 }

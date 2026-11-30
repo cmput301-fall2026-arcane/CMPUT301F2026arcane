@@ -14,6 +14,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.DatePickerColors
 import androidx.compose.material3.DatePickerDefaults
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.DateRangePicker
@@ -27,12 +28,15 @@ import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.material3.rememberDateRangePickerState
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -186,12 +190,7 @@ fun CampsiteDateRangeDialog(
     }
 
 
-    val colors = DatePickerDefaults.colors(
-        containerColor = col.BottomSheetBackground,
-        selectedDayContainerColor = col.SubmitButton,
-        dayInSelectionRangeContainerColor = col.CampsiteCardOpen,
-        todayDateBorderColor = col.SubmitButton
-    )
+    val colors = campsiteCalendarColors()
 
     DatePickerDialog(
         onDismissRequest = onDismiss,
@@ -226,5 +225,93 @@ fun CampsiteDateRangeDialog(
                 modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp)
             )
         }
+    }
+}
+
+/**
+ * The colours shared by every campsite calendar, so the picker looks the same everywhere
+ *
+ * @param containerColor the calendar's background, for when it sits on a card of the same green
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun campsiteCalendarColors(
+    containerColor: Color = col.BottomSheetBackground
+): DatePickerColors = DatePickerDefaults.colors(
+    containerColor = containerColor,
+    selectedDayContainerColor = col.SubmitButton,
+    dayInSelectionRangeContainerColor = col.CampsiteCardOpen,
+    todayDateBorderColor = col.SubmitButton,
+    // booked nights are disabled, but a booking can still be highlighted on the calendar
+    disabledSelectedDayContainerColor = col.SubmitButton,
+    disabledSelectedDayContentColor = Color.White
+)
+
+/**
+ * The same calendar as CampsiteDateRangeDialog, shown on a page to look at rather than pick from.
+ * Unavailable nights are greyed out and one range can be highlighted. Tapping a free day doesn't
+ * change the highlight, it is reported through onFreeDayTapped instead
+ *
+ * @param unavailableDates nights to grey out, as UTC midnight millis
+ * @param highlightStart first night to highlight, or null for none
+ * @param highlightEnd last night to highlight, or null for none
+ * @param headline text above the calendar, e.g. what is highlighted
+ * @param onFreeDayTapped called with a free day the user tapped
+ * @param modifier the calendar needs a bounded height, e.g. Modifier.weight(1f)
+ * @param title small text at the top, or null for none
+ * @param containerColor the calendar's background
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun CampsiteCalendarView(
+    unavailableDates: Set<Long>,
+    highlightStart: Long?,
+    highlightEnd: Long?,
+    headline: String,
+    onFreeDayTapped: (Long) -> Unit,
+    modifier: Modifier = Modifier,
+    title: String? = "Booked nights",
+    containerColor: Color = col.BottomSheetBackground
+) {
+    val colors = campsiteCalendarColors(containerColor)
+    // a new highlight rebuilds the calendar so it opens on that month
+    key(highlightStart, highlightEnd) {
+        val state = rememberDateRangePickerState(
+            initialSelectedStartDateMillis = highlightStart,
+            initialSelectedEndDateMillis = highlightEnd,
+            initialDisplayedMonthMillis = highlightStart ?: todayUtcMillis(),
+            selectableDates = object : SelectableDates {
+                override fun isSelectableDate(utcTimeMillis: Long): Boolean =
+                    utcTimeMillis !in unavailableDates
+            }
+        )
+
+        // the calendar is only for looking: put a tapped day back to the highlight
+        val pickedStart = state.selectedStartDateMillis
+        val pickedEnd = state.selectedEndDateMillis
+        LaunchedEffect(pickedStart, pickedEnd) {
+            if (pickedStart != highlightStart || pickedEnd != highlightEnd) {
+                val tapped = if (pickedEnd != null && pickedEnd != highlightEnd) pickedEnd else pickedStart
+                state.setSelection(highlightStart, highlightEnd)
+                tapped?.let(onFreeDayTapped)
+            }
+        }
+
+        DateRangePicker(
+            state = state,
+            colors = colors,
+            title = {
+                if (title != null) Text(title, modifier = Modifier.padding(start = 24.dp, top = 16.dp))
+            },
+            headline = {
+                Text(
+                    headline,
+                    fontSize = 18.sp,
+                    modifier = Modifier.padding(start = 24.dp, end = 12.dp, bottom = 8.dp)
+                )
+            },
+            showModeToggle = false,
+            modifier = modifier
+        )
     }
 }

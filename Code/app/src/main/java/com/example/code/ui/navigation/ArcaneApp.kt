@@ -25,6 +25,7 @@ import com.example.code.ui.admin.AdminCampsiteListScreen
 import com.example.code.ui.admin.AdminUserListScreen
 import com.example.code.ui.owner.CampsiteCreateScreen
 import com.example.code.ui.owner.CampsiteOwnerListPage
+import com.example.code.ui.owner.OwnerBookingCalendarScreen
 import com.example.code.ui.entrant.CampsiteScreen
 import com.example.code.ui.entrant.EntrantHomeScreen
 import com.example.code.ui.admin.HomeScreen
@@ -117,6 +118,9 @@ fun ArcaneApp() {
         composable("ownerCampsites") { CampsiteOwnerListPage(mainNavCon) }
         composable("ownerReservations/{campsiteId}") { entry ->
             OwnerReservationsScreen(mainNavCon, entry.arguments?.getString("campsiteId") ?: "")
+        }
+        composable("ownerBookingCalendar/{campsiteId}") { entry ->
+            OwnerBookingCalendarScreen(mainNavCon, entry.arguments?.getString("campsiteId") ?: "")
         }
         composable("ownerCreateCampsite") { CampsiteCreateScreen(mainNavCon) }
         composable("ownerSentNotifications/{campsiteId}") { entry ->
