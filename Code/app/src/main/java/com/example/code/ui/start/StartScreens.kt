@@ -282,6 +282,7 @@ fun SignUpScreen(mainNav: NavController) {
             contentScale = ContentScale.Crop,
             modifier = Modifier.size(140.dp).clip(CircleShape),
         )
+        Text(text=profileImageUrl)
         Button(
             onClick = { showSheet = true }
         ) {
@@ -400,7 +401,10 @@ fun SignUpScreen(mainNav: NavController) {
             ImageOptions(
                 url = profileImageUrl,
                 { uri ->
-                    uploadProfileImg(uri, dId, { downloadUrl -> profileImageUrl = downloadUrl })
+                    uploadProfileImg(uri, dId, { downloadUrl ->
+                        profileImageUrl = downloadUrl
+                        logged_user_img = downloadUrl
+                    })
                     showSheet = false
                 },
                 {
@@ -426,6 +430,7 @@ fun SignUpScreen(mainNav: NavController) {
  * @param email input field for mutation
  * @param phone input field for mutation
  * @param deviceID input field for creation and query
+ * @param profileImageUrl input field for profile image url
  * @param type input field for mutation
  * @param onDone callback function to handle success levels
  */
