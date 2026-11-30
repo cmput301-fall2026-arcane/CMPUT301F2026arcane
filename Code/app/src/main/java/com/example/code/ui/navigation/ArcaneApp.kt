@@ -23,12 +23,14 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.example.code.ui.admin.AdminCampsiteListScreen
 import com.example.code.ui.admin.AdminUserListScreen
+import com.example.code.ui.owner.CampsiteCreateScreen
 import com.example.code.ui.owner.CampsiteOwnerListPage
 import com.example.code.ui.entrant.CampsiteScreen
 import com.example.code.ui.entrant.EntrantHomeScreen
 import com.example.code.ui.admin.HomeScreen
 import com.example.code.ui.entrant.MyLotteriesScreen
 import com.example.code.ui.owner.OwnerHomeScreen
+import com.example.code.ui.owner.OwnerLotteryScreen
 import com.example.code.ui.owner.OwnerToolsScreen
 import com.example.code.ui.owner.OwnerWaitlistScreen
 import com.example.code.ui.profile.ProfileScreen
@@ -112,11 +114,15 @@ fun ArcaneApp() {
         composable("ownerReservations/{campsiteId}") { entry ->
             OwnerReservationsScreen(mainNavCon, entry.arguments?.getString("campsiteId") ?: "")
         }
+        composable("ownerCreateCampsite") { CampsiteCreateScreen(mainNavCon) }
         composable("ownerSentNotifications/{campsiteId}") { entry ->
             OwnerSentNotificationsScreen(mainNavCon, entry.arguments?.getString("campsiteId") ?: "")
         }
         composable("ownerTools/{campsiteId}") { entry ->
             OwnerToolsScreen(mainNavCon, entry.arguments?.getString("campsiteId") ?: "")
+        }
+        composable("ownerLottery/{campsiteId}") { entry ->
+            OwnerLotteryScreen(mainNavCon, entry.arguments?.getString("campsiteId") ?: "")
         }
         composable("ownerWaitlist/{campsiteId}") { entry ->
             OwnerWaitlistScreen(mainNavCon, entry.arguments?.getString("campsiteId") ?: "")

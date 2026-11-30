@@ -2,11 +2,15 @@ package com.example.code.model
 
 import com.google.firebase.firestore.DocumentId
 
-/* This is a model class for campsite listings. All campsites will share the same data shape.
+/*
+This is a model class for campsite listings. All campsites will share the same data shape.
 Register screen will build it, the CampsiteRepository will save it / load it from the Firestore
 collection which will be displayed by the list screen
 
-Not everything has been modeled yet
+Role: Model
+
+Current Issues:
+- Not everything has been modeled yet
 */
 
 /**

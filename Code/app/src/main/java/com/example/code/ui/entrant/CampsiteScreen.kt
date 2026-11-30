@@ -502,7 +502,7 @@ fun StarRating(rating: Int) {
  * One of the dark square tiles under the photo
  */
 @Composable
-private fun StatTile(modifier: Modifier, content: @Composable () -> Unit) {
+internal fun StatTile(modifier: Modifier, content: @Composable () -> Unit) {
     Column(
         modifier = modifier
             .aspectRatio(1f)
@@ -516,7 +516,7 @@ private fun StatTile(modifier: Modifier, content: @Composable () -> Unit) {
 }
 
 @Composable
-private fun TileText(text: String, size: Int) {
+internal fun TileText(text: String, size: Int) {
     Text(text = text, color = col.FocusedInputLabel, fontSize = size.sp, lineHeight = (size + 2).sp)
 }
 

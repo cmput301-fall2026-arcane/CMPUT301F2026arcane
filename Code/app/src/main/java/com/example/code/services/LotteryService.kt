@@ -7,6 +7,16 @@ import com.google.firebase.firestore.FirebaseFirestore
 import kotlinx.coroutines.tasks.await
 import kotlin.random.Random
 
+/*
+
+
+Role: Service
+
+Current Issues:
+- Notification cannot be sent out to lottery winners, unless owner looks at the lottery
+(server itself cannot do anything unless prompted)
+*/
+
 /**
  * Lottery class to manage lottery runs.
  *
@@ -51,5 +61,31 @@ class LotteryService(
         }.await()
 
         return winners
+    }
+
+    /**
+     * Saves a new lottery. The lottery should already have passed newLottery's checks
+     *
+     * @param lottery the lottery to save, its id is filled in
+     * @return the new lottery's id
+     */
+    suspend fun createLottery(lottery: Lottery): String {
+        val doc = lotteriesRef.document()
+        doc.set(lottery.copy(id = doc.id)).await()
+        return doc.id
+    }
+
+    /**
+     * Ends a lottery's registration now so its winners can be drawn straight away. Does nothing to
+     * a lottery whose registration has already closed
+     *
+     * @param lottery the lottery to stop
+     * @param now the current time
+     * @return the lottery with its new close date
+     */
+    suspend fun closeRegistration(lottery: Lottery, now: Long = System.currentTimeMillis()): Lottery {
+        if (lottery.closeDate <= now) return lottery
+        lotteriesRef.document(lottery.id).update("closeDate", now).await()
+        return lottery.copy(closeDate = now)
     }
 }

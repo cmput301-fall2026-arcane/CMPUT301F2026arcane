@@ -1,5 +1,7 @@
 package com.example.code.rules
 
+import com.example.code.model.Campsite
+
 /* US 02.01.02 As a campsite owner, I want to provide campsite details
 
 Checks the details typed into the campsite form. No Firestore calls so they can be unit tested.
@@ -89,4 +91,41 @@ fun errorFor(field: CampsiteField): String {
         CampsiteField.PRICE -> "Enter a price per night"
         CampsiteField.MAP_LOCATION -> "Pick the campsite on the map"
     }
+}
+
+
+/**
+ * Turns a form that passed validateCampsite into a campsite ready to save. The repository fills
+ * in the id, owner and creation time
+ *
+ * @param name name of the campsite
+ * @param location written location of the campsite
+ * @param maxOccupancy max number of guests as typed
+ * @param price price per night as typed
+ * @param description details about the campsite
+ * @param tags the tags as one comma separated string
+ * @param latitude map location, north south
+ * @param longitude map location, east west
+ * @return the campsite draft, with text trimmed and tags cleaned up
+ */
+fun campsiteDraft(
+    name: String,
+    location: String,
+    maxOccupancy: String,
+    price: String,
+    description: String,
+    tags: String,
+    latitude: Double,
+    longitude: Double
+): Campsite {
+    return Campsite(
+        name = name.trim(),
+        location = location.trim(),
+        maxOccupancy = maxOccupancy.trim().toIntOrNull() ?: 0,
+        pricePerNight = price.trim().toDoubleOrNull() ?: 0.0,
+        description = description.trim(),
+        tags = normalizeTags(tags).toMutableList(),
+        latitude = latitude,
+        longitude = longitude
+    )
 }

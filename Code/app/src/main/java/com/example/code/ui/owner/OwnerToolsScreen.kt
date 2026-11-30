@@ -93,7 +93,7 @@ fun OwnerToolsScreen(nav: NavController, campsiteId: String) {
 
             MenuButton(
                 label = "Lottery Settings",
-                onClick = {},
+                onClick = { nav.navigate("ownerLottery/$campsiteId") },
                 height = 150.dp,
                 modifier = Modifier.fillMaxWidth()
             )
