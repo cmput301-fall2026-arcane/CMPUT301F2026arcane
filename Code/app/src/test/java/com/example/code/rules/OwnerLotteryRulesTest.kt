@@ -37,8 +37,11 @@ class OwnerLotteryRulesTest {
         regStart: Long? = pickerDay(2026, Calendar.DECEMBER, 1),
         regEnd: Long? = pickerDay(2026, Calendar.DECEMBER, 3),
         bookStart: Long? = null,
-        bookEnd: Long? = null
-    ) = newLottery("site-1", numWinners, capacity, regStart, regEnd, bookStart, bookEnd, now, zone)
+        bookEnd: Long? = null,
+        stayStart: Long? = pickerDay(2026, Calendar.DECEMBER, 20),
+        stayEnd: Long? = pickerDay(2026, Calendar.DECEMBER, 22)
+    ) = newLottery("site-1", numWinners, capacity, regStart, regEnd, bookStart, bookEnd, now, zone,
+        stayStart = stayStart, stayEnd = stayEnd)
 
     private fun ok(result: NewLotteryCheck): Lottery {
         assertTrue("expected Ok but was $result", result is NewLotteryCheck.Ok)
@@ -153,6 +156,7 @@ class OwnerLotteryRulesTest {
     // exact times, for lotteries that run over minutes or hours
 
     private val today = pickerDay(2026, Calendar.DECEMBER, 1)
+    private val stay = pickerDay(2026, Calendar.DECEMBER, 10)
 
     private fun minutes(hour: Int, minute: Int = 0) = hour * 60 + minute
 
@@ -166,7 +170,7 @@ class OwnerLotteryRulesTest {
     @Test
     fun registrationCanCloseAtAnExactTimeToday() {
         val lottery = ok(newLottery("site-1", "1", "", today, today, null, null, now, zone,
-            registrationEndTime = minutes(10, 15)))
+            registrationEndTime = minutes(10, 15), stayStart = stay, stayEnd = stay))
         assertEquals(now, lottery.openDate)
         assertEquals(localAt(10, 15), lottery.closeDate)
     }
@@ -174,7 +178,8 @@ class OwnerLotteryRulesTest {
     @Test
     fun registrationCanOpenLaterToday() {
         val lottery = ok(newLottery("site-1", "1", "", today, today, null, null, now, zone,
-            registrationStartTime = minutes(11), registrationEndTime = minutes(12)))
+            registrationStartTime = minutes(11), registrationEndTime = minutes(12),
+            stayStart = stay, stayEnd = stay))
         assertEquals(localAt(11, 0), lottery.openDate)
         assertEquals(localAt(12, 0), lottery.closeDate)
     }
@@ -189,7 +194,8 @@ class OwnerLotteryRulesTest {
     fun bookingCanRunMinutesAfterRegistration() {
         val lottery = ok(newLottery("site-1", "1", "", today, today, today, today, now, zone,
             registrationEndTime = minutes(10, 15),
-            bookingStartTime = minutes(10, 16), bookingEndTime = minutes(10, 45)))
+            bookingStartTime = minutes(10, 16), bookingEndTime = minutes(10, 45),
+            stayStart = stay, stayEnd = stay))
         assertEquals(localAt(10, 16), lottery.bookingOpenDate)
         assertEquals(localAt(10, 45), lottery.bookingCloseDate)
     }
@@ -199,5 +205,33 @@ class OwnerLotteryRulesTest {
         problem(newLottery("site-1", "1", "", today, today, today, today, now, zone,
             registrationEndTime = minutes(11), bookingStartTime = minutes(10, 30),
             bookingEndTime = minutes(12)))
+    }
+
+    @Test
+    fun stayDatesAreSavedOnTheLottery() {
+        val lottery = ok(check())
+        assertEquals(pickerDay(2026, Calendar.DECEMBER, 20), lottery.stayStartDate)
+        assertEquals(pickerDay(2026, Calendar.DECEMBER, 22), lottery.stayEndDate)
+    }
+
+    @Test
+    fun oneNightStayEndsTheNightItStarts() {
+        val night = pickerDay(2026, Calendar.DECEMBER, 20)
+        assertEquals(night, ok(check(stayStart = night, stayEnd = null)).stayEndDate)
+    }
+
+    @Test
+    fun missingStayDatesAreRejected() = problem(check(stayStart = null, stayEnd = null))
+
+    @Test
+    fun stayDuringRegistrationIsRejected() =
+        problem(check(stayStart = pickerDay(2026, Calendar.DECEMBER, 3)))
+
+    @Test
+    fun stayEndingBeforeBookingOpensIsRejected() {
+        problem(check(
+            bookStart = pickerDay(2026, Calendar.DECEMBER, 25),
+            bookEnd = pickerDay(2026, Calendar.DECEMBER, 26)
+        ))
     }
 }

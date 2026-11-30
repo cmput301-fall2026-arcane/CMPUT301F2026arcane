@@ -159,6 +159,8 @@ private fun StepButton(label: String, enabled: Boolean, onClick: () -> Unit) {
  * @param unavailableDates nights that need to be greyed out and unselectable
  * @param checkStay when true, only works for valid stay -> for reserving not filtering
  * @param title calendar text -> used for both filtering and reserving
+ * @param firstAllowed earliest night that can be picked, or null for no limit
+ * @param lastAllowed latest night that can be picked, or null for no limit
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -169,15 +171,21 @@ fun CampsiteDateRangeDialog(
     onDismiss: () -> Unit,
     unavailableDates: Set<Long> = emptySet(),
     checkStay: Boolean = false,
-    title: String = "Select your dates"
+    title: String = "Select your dates",
+    firstAllowed: Long? = null,
+    lastAllowed: Long? = null
 ) {
     val today = remember { todayUtcMillis() }
     val state = rememberDateRangePickerState(
         initialSelectedStartDateMillis = startDate,
         initialSelectedEndDateMillis = endDate,
+        // open on the first allowed month so a stay months away doesn't need scrolling to
+        initialDisplayedMonthMillis = startDate ?: firstAllowed?.takeIf { it > today },
         selectableDates = object : SelectableDates {
             override fun isSelectableDate(utcTimeMillis: Long): Boolean =
-                utcTimeMillis >= today && utcTimeMillis !in unavailableDates
+                utcTimeMillis >= today && utcTimeMillis !in unavailableDates &&
+                    (firstAllowed == null || utcTimeMillis >= firstAllowed) &&
+                    (lastAllowed == null || utcTimeMillis <= lastAllowed)
         }
     )
 

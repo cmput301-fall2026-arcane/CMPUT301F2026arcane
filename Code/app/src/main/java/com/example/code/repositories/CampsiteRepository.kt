@@ -131,6 +131,36 @@ class CampsiteRepository (db: FirebaseFirestore = FirebaseFirestore.getInstance(
     }
 
     /**
+     * Saves the details an owner edited on the campsite form over an existing campsite. The id,
+     * owner, photo and creation time are left as they are
+     *
+     * @param id id of the campsite being edited
+     * @param draft the details from the form, built with campsiteDraft
+     * @param onResult called with true if the save succeeded and false if it failed
+     */
+    fun editCampsite(id: String, draft: Campsite, onResult: (Boolean) -> Unit) {
+        if (id.isEmpty()) {
+            onResult(false)
+            return
+        }
+        campsitesRef.document(id)
+            .update(
+                mapOf(
+                    "name" to draft.name,
+                    "location" to draft.location,
+                    "maxOccupancy" to draft.maxOccupancy,
+                    "pricePerNight" to draft.pricePerNight,
+                    "description" to draft.description,
+                    "tags" to draft.tags,
+                    "latitude" to draft.latitude,
+                    "longitude" to draft.longitude
+                )
+            )
+            .addOnSuccessListener { onResult(true) }
+            .addOnFailureListener { onResult(false) }
+    }
+
+    /**
      * Update a campsite in the database. Parameters are optional and are ignored if not provided.
      *
      * @param id the id of the campsite to update

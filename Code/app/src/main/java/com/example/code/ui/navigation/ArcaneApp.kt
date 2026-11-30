@@ -119,6 +119,9 @@ fun ArcaneApp() {
             OwnerBookingCalendarScreen(mainNavCon, entry.arguments?.getString("campsiteId") ?: "")
         }
         composable("ownerCreateCampsite") { CampsiteCreateScreen(mainNavCon) }
+        composable("ownerEditCampsite/{campsiteId}") { entry ->
+            CampsiteCreateScreen(mainNavCon, entry.arguments?.getString("campsiteId") ?: "")
+        }
         composable("ownerSentNotifications/{campsiteId}") { entry ->
             OwnerSentNotificationsScreen(mainNavCon, entry.arguments?.getString("campsiteId") ?: "")
         }

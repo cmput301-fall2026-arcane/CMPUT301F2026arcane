@@ -1,5 +1,6 @@
 package com.example.code.rules
 
+import com.example.code.model.Lottery
 import com.example.code.ui.entrant.CampsiteListItem
 import java.text.SimpleDateFormat
 import java.util.Calendar
@@ -48,9 +49,43 @@ fun filterCampsites(
         val matchesLocation = location.isEmpty() ||
                 campsite.location.contains(location, ignoreCase = true)
         val matchesGuests = filters.minGuests <= 0 || campsite.maxOccupancy >= filters.minGuests
-        // TODO: check filters.startDate / endDate once campsites have availability
-        matchesSearch && matchesLocation && matchesGuests
+        val matchesDates = filters.startDate == null ||
+                item.stays.any { stay ->
+                    staysOverlap(stay, filters.startDate, filters.endDate ?: filters.startDate)
+                }
+        matchesSearch && matchesLocation && matchesGuests && matchesDates
     }
+}
+
+/**
+ * Whether a lottery's stay shares at least one night with the dates an entrant picked
+ *
+ * @param stay first and last night the lottery gives away, UTC midnight millis
+ * @param start first night picked
+ * @param end last night picked
+ * @return true if they overlap
+ */
+fun staysOverlap(stay: Pair<Long, Long>, start: Long, end: Long): Boolean {
+    return stay.first <= end && stay.second >= start
+}
+
+/**
+ * The stays each campsite's lotteries give away, for the date filter. Lotteries made before stays
+ * were added have none and are left out
+ *
+ * @param lotteries the lotteries to look at
+ * @return campsite id to the first and last night of each of its lotteries' stays
+ */
+fun staysByCampsite(lotteries: List<Lottery>): Map<String, List<Pair<Long, Long>>> {
+    val stays = mutableMapOf<String, MutableList<Pair<Long, Long>>>()
+    for (lottery in lotteries) {
+        if (lottery.stayStartDate <= 0L) continue
+        val stay = lottery.stayStartDate to maxOf(lottery.stayEndDate, lottery.stayStartDate)
+        for (campsiteId in lottery.campsites) {
+            stays.getOrPut(campsiteId) { mutableListOf() }.add(stay)
+        }
+    }
+    return stays
 }
 
 /**
