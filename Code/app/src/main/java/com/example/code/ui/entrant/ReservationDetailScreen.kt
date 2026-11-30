@@ -123,7 +123,8 @@ fun ReservationDetailScreen(nav: NavController, reservationId: String) {
                         todayUtcMillis()
                     ) && !busy,
                     onBack = { nav.popBackStack() },
-                    onCancel = { showCancelConfirm = true }
+                    onCancel = { showCancelConfirm = true },
+                    onMessage = { nav.navigate("reservationMessages/${loaded.id}") }
                 )
             }
         }
@@ -174,7 +175,8 @@ private fun ReservationDetailsCard(
     campsite: Campsite?,
     canCancel: Boolean,
     onBack: () -> Unit,
-    onCancel: () -> Unit
+    onCancel: () -> Unit,
+    onMessage: () -> Unit
 ) {
     Column(
         modifier = Modifier
@@ -257,6 +259,15 @@ private fun ReservationDetailsCard(
                             Text("CANCEL RESERVATION", color = col.CardText, fontSize = 13.sp)
                         }
                     }
+                }
+                Spacer(modifier = Modifier.height(12.dp))
+                Button(
+                    onClick = onMessage,
+                    shape = RoundedCornerShape(6.dp),
+                    colors = ButtonDefaults.buttonColors(containerColor = col.SubmitButton),
+                    modifier = Modifier.fillMaxWidth().height(36.dp)
+                ) {
+                    Text("MESSAGE OWNER", fontSize = 13.sp)
                 }
             }
         }

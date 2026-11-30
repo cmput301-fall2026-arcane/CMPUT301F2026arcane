@@ -25,6 +25,7 @@ import com.example.code.ui.owner.OwnerWaitlistScreen
 import com.example.code.ui.profile.ProfileScreen
 import com.example.code.R
 import com.example.code.ui.entrant.ReservationDetailScreen
+import com.example.code.ui.entrant.ReservationMessagesScreen
 import com.example.code.ui.entrant.ReservationsScreen
 import com.example.code.ui.start.StartScreens
 import com.example.code.ui.entrant.UserCampsiteListScreen
@@ -64,6 +65,9 @@ fun ArcaneApp() {
         composable("reservations") { ReservationsScreen(mainNavCon) }
         composable("reservation/{reservationId}") { entry ->
             ReservationDetailScreen(mainNavCon, entry.arguments?.getString("reservationId") ?: "")
+        }
+        composable("reservationMessages/{reservationId}") { entry ->
+            ReservationMessagesScreen(mainNavCon, entry.arguments?.getString("reservationId") ?: "")
         }
         composable("ownerCampsites") { CampsiteOwnerListPage(mainNavCon) }
         composable("ownerTools/{campsiteId}") { entry ->
