@@ -7,6 +7,7 @@ import com.example.code.model.NotificationType
 import com.example.code.model.Reservation
 import com.example.code.model.WaitlistEntry
 import com.example.code.rules.formatDateRange
+import com.example.code.rules.ownerCancellationMessage
 import com.example.code.rules.resultId
 import com.google.firebase.firestore.DocumentChange
 import com.google.firebase.firestore.FirebaseFirestore
@@ -190,6 +191,35 @@ class NotificationService(
             type = NotificationType.RESERVATION_CANCELLED,
             title = "Reservation Cancellation",
             content = "Your reservation for ${reservation.campsiteName} has been cancelled.",
+            campsiteId = reservation.campsiteId,
+            lotteryId = reservation.lotteryId,
+            reservationId = reservation.id,
+        ) == 1
+    }
+
+    /**
+     * Notifies the entrant that the campsite owner cancelled their reservation
+     *
+     * @param reservation the cancelled reservation
+     * @param ownerId device id of the owner who cancelled it
+     * @param ownerName name of the owner
+     * @param reason why it was cancelled, may be blank
+     *
+     * @return true if the notification was sent
+     */
+    suspend fun sendOwnerCancellation(
+        reservation: Reservation,
+        ownerId: String,
+        ownerName: String,
+        reason: String,
+    ): Boolean {
+        return send(
+            senderId = ownerId,
+            senderName = ownerName,
+            recipientIds = listOf(reservation.deviceId),
+            type = NotificationType.RESERVATION_CANCELLED,
+            title = "Reservation Cancelled",
+            content = ownerCancellationMessage(reservation, reason),
             campsiteId = reservation.campsiteId,
             lotteryId = reservation.lotteryId,
             reservationId = reservation.id,
