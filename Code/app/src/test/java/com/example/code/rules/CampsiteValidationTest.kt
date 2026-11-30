@@ -133,4 +133,33 @@ class CampsiteValidationTest {
             assertTrue(errorFor(field).isNotEmpty())
         }
     }
+
+    @Test
+    fun draftTrimsTextAndParsesNumbers() {
+        val draft = campsiteDraft(
+            name = "  Pine Hollow ", location = " Canmore ", maxOccupancy = " 6 ", price = "45.50",
+            description = " Quiet spot ", tags = "", latitude = 51.09, longitude = -115.36, imagePath = ""
+        )
+        assertEquals("Pine Hollow", draft.name)
+        assertEquals("Canmore", draft.location)
+        assertEquals(6, draft.maxOccupancy)
+        assertEquals(45.5, draft.pricePerNight, 0.0001)
+        assertEquals("Quiet spot", draft.description)
+        assertEquals(51.09, draft.latitude, 0.0001)
+        assertEquals(-115.36, draft.longitude, 0.0001)
+    }
+
+    @Test
+    fun draftCleansTags() {
+        val draft = campsiteDraft("A", "B", "1", "1", "", "Lake, lake ,  , Fire Pit", 1.0, 1.0, "")
+        assertEquals(listOf("lake", "fire pit"), draft.tags)
+    }
+
+    @Test
+    fun draftLeavesIdOwnerAndTimeForTheRepository() {
+        val draft = campsiteDraft("A", "B", "1", "1", "", "", 1.0, 1.0, "")
+        assertEquals("", draft.id)
+        assertEquals("", draft.ownerId)
+        assertEquals(0L, draft.createdAt)
+    }
 }

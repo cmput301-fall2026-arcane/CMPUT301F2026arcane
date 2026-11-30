@@ -10,8 +10,12 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
@@ -24,6 +28,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -34,17 +39,27 @@ import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import com.example.code.col
 import com.example.code.logged_in_device
 import com.example.code.logged_in_email
 import com.example.code.logged_in_name
 import com.example.code.logged_in_phone
+import com.example.code.logged_user_img
+import com.example.code.repositories.ReviewRepository
 import com.example.code.ui.navigation.BottomNavBar
+import androidx.compose.ui.res.painterResource
+import coil3.compose.AsyncImage
+import com.example.code.ui.components.ImageOptions
+import com.example.code.ui.components.uploadProfileImg
 import com.example.code.ui.theme.DarkGreen
 import com.example.code.ui.theme.MossGreen
 import com.example.code.users
+import com.example.code.R
+import kotlin.String
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -55,6 +70,8 @@ fun ProfileScreen(mainNav: NavController) {
     var sheetAPState = rememberModalBottomSheetState( skipPartiallyExpanded = true )
     var sheetEditState = rememberModalBottomSheetState( skipPartiallyExpanded = true )
     var sheetNotifState = rememberModalBottomSheetState( skipPartiallyExpanded = true )
+
+    val placeholderProfileImg = painterResource(R.drawable.placeholder_pp)
 
     Card(
         modifier = Modifier.height(800.dp)
@@ -72,7 +89,14 @@ fun ProfileScreen(mainNav: NavController) {
                 modifier = Modifier.fillMaxSize().padding(25.dp)
             ) {
                 Spacer(modifier = Modifier.height(30.dp))
-                Spacer(modifier = Modifier.height(110.dp)) // replace with profile image
+                AsyncImage(
+                    model = logged_user_img,
+                    contentDescription = "Profile",
+                    placeholder = placeholderProfileImg,
+                    error = placeholderProfileImg,
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier.size(170.dp).clip(CircleShape),
+                )
                 Spacer(modifier = Modifier.height(15.dp))
                 Text(
                     text = logged_in_name,
@@ -187,7 +211,7 @@ fun ProfileScreen(mainNav: NavController) {
                         .padding(horizontal = 10.dp)
                         .padding(top = 120.dp)
                 ) {
-                    notificationsScreen(mainNav)
+                    NotificationPreferencesScreen(mainNav)
                 }
             }
         }
@@ -202,16 +226,50 @@ fun ProfileScreen(mainNav: NavController) {
 
 @Composable
 fun AppPolicyScreen() {
-    Text(
-        text = "Αναζητήσει αντάλλαγμα μυθοπλασία στερεότυπη να πω. Μάθει απλώς έν το μάγον χωρίς είπεν πλέει. Τις δύο παράδοξη ευρύτερα ευελιξία ροζ πολιτικά επίλογοι αδυναμία. Επίσης ιι πρέπει χτένας σημεία έμαθες ας έκαστο. Κι ίδιες δικές πα αιώνα δάσος. Πέραν ακόμη ευρήκ εν σε θα φράση έν.\n" +
-            "\n" +
-            "Γνωρίζει εχάτεψεν ροή έλα ελάχιστα πια. Σιδερένιων αντιφάσεις κεί συνδέοντας που ρου. Έξω κατακτήσει φουσκωμένα λογαριασμό παράδειγμα εξω γοητευτικό. Καταλήξει όλα επιτύχουν δομήνικος στεγνώνει νου εάν συνθέτουν ακολούθως. Γι σπουδάζουν τελευταίου κακόγουστο θα. Κι το πρακτικές ανατάσεις ηλικιακού αποτελούν. Εάν ροζ ανατάσεις αναδείξει ευρυδίκης ηλικιακού εδώ δεν. Ασυνήθιστο κι ακατόρθωτο ρευστότητα χρειάζεσθε μη εκφραστικό ευαισθησία. Βρει ατο μαμά ίδια ένα μάνα κάτι πολύ έως.\n" +
-            "\n" +
-            "Αποτέλεσμα ταυτότητάς πραγματικό διαχρονικά απ συγγένειας αγανάκτηση δε. Τα δεσμός επήρεν διέπει υπ ανάγκη έν ντιβάν σο. Κείμενα πει της τράβηξε θηλάσει στο μοτίβων των βαχτιάρ διηνεκή. Αν αλήθεια σχολική τι καθεμιά αφήγημα πορείας ξαφνικά τα. Λέγοντας κριτικής εφ έν τα ενηλίκων τραγούδι το καλύτερα. Στα πώς ζωή χρειαστεί προκύπτει αστήριχτη από πολυφωνία. Κακού επήρε μόνος του γιατί είδος πας στους κεί. Μπανιέρα ιστορίες προθέαση άντλησης πρακτική συν βρεγμένο πως. Θεόσταλτο ονομάζουν κυριαρχία έξω διαδίκτυο στη.\n" +
-            "\n" +
-            "Εφ παιδιών έχοντας παγίωση γι. Πρόσμιξη φυλετικό ισχύουσα όχι παραπέρα σην πώς. Παράγοντα ρομαντική μην μπανιέρας κοινωνίας κλπ. Μέρα πηγή σοφό ζέη κάτι κάθε σαν λίγο ναι. Αμφιβολίες ναι ενοχλήσεις σου ανατρέπουν παραπέμπει μια. Παρίση επί υπήρχε από αφενός.\n",
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+    ) {
+        Text(
+            text = """
+            App Policy and Guidelines 
+            
+            By using this app, 
+            YOU acknowledge that you understand and will 
+            abide by these rules and guidelines: 
+
+            1. You will not use this app in a manner that 
+            attempts to break the software to provide an 
+            unfair advantage to either you or others in 
+            any manner that may be deemed unethical by 
+            Arcane Inc. 
+
+            2. As a user of this app, you acknowledge to 
+            maintain safe and respectful message spaces. 
+
+            3. You agree that Arcane Inc. and its 
+            employees can fully access your message 
+            histories with all other users, modify your 
+            permissions, and interact with your public 
+            profile images and campsites at any time with
+            absolutely no explanation.
+
+            4. As an entrant, you accept all risks that 
+            come with bookinga reservation with any owner. 
+            Arcane Inc. takes no responsibility at all 
+            of any interactions beyond software services 
+            for the creation, joining, and reservation of 
+            campsite services.
+            
+            5. Refund policies and cancellations are 
+            purely on the hands of campsite owners and 
+            subject to their policies which are available
+            ahead of reservations.
+        """.trimIndent(),
         modifier = Modifier.padding(horizontal = 15.dp)
-    )
+        )
+    }
 }
 
 /**
@@ -220,8 +278,10 @@ fun AppPolicyScreen() {
  *
  * @param mainNav is the navigation controller passed in to share control
  */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun EditDetailsScreen(mainNav: NavController) {
+    var profileImageUrl by remember { mutableStateOf(logged_user_img) }
     var name by remember { mutableStateOf(logged_in_name) }
     var email by remember { mutableStateOf(logged_in_email) }
     var phoneNumber by remember { mutableStateOf(logged_in_phone) }
@@ -231,6 +291,10 @@ fun EditDetailsScreen(mainNav: NavController) {
 
     val context = LocalContext.current
     val dId = Settings.Secure.getString(context.contentResolver, Settings.Secure.ANDROID_ID)
+
+    var showSheet by remember { mutableStateOf(false) }
+    var sheetState = rememberModalBottomSheetState ( skipPartiallyExpanded = false )
+    val placeholderProfileImg = painterResource(R.drawable.placeholder_pp)
 
     Column (
         modifier = Modifier
@@ -244,7 +308,19 @@ fun EditDetailsScreen(mainNav: NavController) {
             fontWeight = FontWeight.Bold
         )
         Spacer(modifier = Modifier.height(25.dp))
-        Spacer(modifier = Modifier.height(100.dp)) // |aN: placeholder space for an upload profile photo circle
+        AsyncImage(
+            model = profileImageUrl,
+            contentDescription = "Profile",
+            placeholder = placeholderProfileImg,
+            error = placeholderProfileImg,
+            contentScale = ContentScale.Crop,
+            modifier = Modifier.size(170.dp).clip(CircleShape),
+        )
+        Button(
+            onClick = { showSheet = true }
+        ) {
+            Text("Edit Profile Picture")
+        }
         Spacer(modifier = Modifier.height(25.dp))
         OutlinedTextField(
             value = name,
@@ -296,7 +372,7 @@ fun EditDetailsScreen(mainNav: NavController) {
         )
         Spacer(modifier = Modifier.height(10.dp))
         Button (
-            onClick = { handleEditDetails(name, email, phoneNumber, dId, { exitCode ->
+            onClick = { handleEditDetails(name, email, phoneNumber, dId, profileImageUrl, { exitCode ->
                 if (exitCode == 0) {
                     mainNav.navigate("profile")
                 } else if (exitCode == 1) {
@@ -317,6 +393,35 @@ fun EditDetailsScreen(mainNav: NavController) {
             )
         }
     }
+    if (showSheet) {
+        ModalBottomSheet(
+            onDismissRequest = { showSheet = false },
+            containerColor = col.BottomSheetBackground,
+            sheetState = sheetState,
+            modifier = Modifier
+                .padding(horizontal = 10.dp)
+                .padding(top = 120.dp)
+        ) {
+            ImageOptions(
+                url = profileImageUrl,
+                { uri ->
+                    uploadProfileImg(uri, dId, { downloadUrl ->
+                        profileImageUrl = downloadUrl
+                        logged_user_img = downloadUrl
+                    })
+                    showSheet = false
+                },
+                {
+                    profileImageUrl = ""
+                    logged_user_img = ""
+                    showSheet = false
+                },
+                {
+                    showSheet = false
+                }
+            )
+        }
+    }
 }
 
 
@@ -331,114 +436,60 @@ fun EditDetailsScreen(mainNav: NavController) {
  * @param email input field for mutation
  * @param phone input field for mutation
  * @param deviceID input field for creation and query
+ * @param purl input field for profile image url
  * @param onDone callback function to handle success levels
  */
 fun handleEditDetails(name: String, email: String, phone: String,
-                 deviceID: String, onDone : (Number) -> Unit) {
+                 deviceID: String, purl: String, onDone : (Number) -> Unit) {
     if (name == "" || email == "" || phone == "" || deviceID == "") {
         onDone(1)
         return
     } // fail if fields are empty
 
-    users.updateUser(deviceID, name, email, phone, null, { success ->
+    users.updateUser(deviceID, name, email, phone, null, purl, { success ->
         if (!success) {
             onDone(1)
             return@updateUser
         } else {
+            if (name != logged_in_name) ReviewRepository().updateReviewerName(deviceID, name)
             logged_in_name = name
             logged_in_device = deviceID
             logged_in_email = email
             logged_in_phone = phone
+            logged_user_img = purl
             onDone(0)
         }
     })
 }
 
 @Composable
-fun notificationsScreen(mainNav: NavController) {
-    var option1 by remember { mutableStateOf(false) }
-    var option2 by remember { mutableStateOf(true) }
-    var option3 by remember { mutableStateOf(true) }
-    var option4 by remember { mutableStateOf(true) }
-    var option5 by remember { mutableStateOf(true) }
-    var option6 by remember { mutableStateOf(true) }
-    var option7 by remember { mutableStateOf(true) }
-    var option8 by remember { mutableStateOf(true) }
+fun NotificationPreferencesScreen(mainNav: NavController) {
+    var enabled by remember { mutableStateOf<Boolean?>(null) }   // null while loading
+    var saveFailed by remember { mutableStateOf(false) }
 
-    Column (
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(horizontal = 55.dp)
-    ) {
-        Text(
-            text = "Change Notification Preferences",
-            modifier = Modifier.padding(bottom = 20.dp),
-            fontWeight = FontWeight.Bold
-        )
-        Row {
-            Text(
-                text="Opt out of all: ",
-                modifier = Modifier.padding(bottom=20.dp),
-                fontWeight = FontWeight.Bold
+    LaunchedEffect(Unit) {
+        users.getUser(logged_in_device) { user -> enabled = user?.notificationPreference ?: true }
+    }
+
+    Column(modifier = Modifier.fillMaxSize().padding(horizontal = 55.dp)) {
+        Text("Change Notification Preferences",
+            modifier = Modifier.padding(bottom = 20.dp), fontWeight = FontWeight.Bold)
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text("Opt out of all notifications", modifier = Modifier.weight(1f))
+            Switch(
+                checked = enabled == false,
+                enabled = enabled != null,
+                onCheckedChange = { optedOut ->
+                    val previous = enabled
+                    enabled = !optedOut                          // update right away
+                    saveFailed = false
+                    users.updateUser(logged_in_device, notificationPreference = !optedOut) { ok ->
+                        if (!ok) { enabled = previous; saveFailed = true }   // undo if it failed
+                    }
+                }
             )
-            Switch(checked=option1, onCheckedChange = {option1=it})
         }
-        Text(
-            text="I want to receive a notification:",
-            modifier = Modifier.padding(bottom=20.dp),
-            fontWeight = FontWeight.Bold
-        )
-        Row {
-            Text(
-                text="...when I win the campsite lottery.",
-                modifier = Modifier.padding(bottom=20.dp)
-            )
-            Switch(checked=option2, onCheckedChange = {option2=it})
-        }
-        Row {
-            Text(
-                text="...when I lose the campsite lottery.",
-                modifier = Modifier.padding(bottom=20.dp)
-            )
-            Switch(checked=option3, onCheckedChange = {option3=it})
-        }
-        Row {
-            Text(
-                text="... when my campsite reservation is confirmed.",
-                modifier = Modifier.padding(bottom=20.dp)
-            )
-            Switch(checked=option4, onCheckedChange = {option4=it})
-        }
-        Row {
-            Text(
-                text="... when my campsite reservation is confirmed.",
-                modifier = Modifier.padding(bottom=20.dp)
-            )
-            Switch(checked=option5, onCheckedChange = {option5=it})
-        }
-        Row {
-            Text(
-                text="... when my reservation cancellation is confirmed.",
-                modifier = Modifier.padding(bottom=20.dp)
-            )
-            Switch(checked=option6, onCheckedChange = {option6=it})
-        }
-        Row {
-            Text(
-                text="... when I receive a message.",
-                modifier = Modifier.padding(bottom=20.dp)
-            )
-            Switch(checked=option7, onCheckedChange = {option7=it})
-        }
-        Row {
-            Text(
-                text="I want to get my reservation\n" +
-                        "by notification or CSV",
-                modifier = Modifier.padding(bottom=20.dp),
-                fontWeight = FontWeight.Bold
-            )
-            Switch(checked=option8, onCheckedChange = {option8=it})
-        }
+        if (saveFailed) Text("Could not save, try again", color = Color(0xFFFF8A80))
     }
 }
 

@@ -1,5 +1,7 @@
 package com.example.code.ui.admin
 
+import android.R.attr.contentDescription
+import android.R.attr.maxLines
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -14,10 +16,12 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.IconButton
@@ -41,14 +45,19 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
+import coil3.compose.AsyncImage
 import com.example.code.R
 import com.example.code.model.User
 import com.example.code.repositories.UserRepository
 import com.example.code.col
+import com.example.code.logged_user_img
 import com.example.code.ui.navigation.BottomNavBar
+import com.example.code.ui.theme.AppColors.UserCard
+import com.example.code.users
 
 data class UserListItem(
-    val user: User
+    val user: User,
+    var imageUrl: String = user.profileImageUrl
 )
 
 @Composable
@@ -62,9 +71,10 @@ fun AdminUserListScreen(mainNav: NavController, repo: UserRepository) {
         }
     }
     var toDelete by remember { mutableStateOf<UserListItem?>(null) }
+    var toRemoveProfile by remember { mutableStateOf<UserListItem?>(null) }
 
     Column(
-        modifier = Modifier.fillMaxSize().systemBarsPadding().padding(bottom = 100.dp),
+        modifier = Modifier.fillMaxSize().systemBarsPadding().padding(bottom = 100.dp).padding(25.dp),
         verticalArrangement = Arrangement.Center
     ) {
         Text(
@@ -90,7 +100,8 @@ fun AdminUserListScreen(mainNav: NavController, repo: UserRepository) {
                 UserCard (
                     item = item,
                     onClick = {},
-                    onDelete = { toDelete = item }
+                    onDelete = { toDelete = item },
+                    onRemoveProfile = { toRemoveProfile = item }
                 )
             }
         }
@@ -105,7 +116,7 @@ fun AdminUserListScreen(mainNav: NavController, repo: UserRepository) {
 
     toDelete?.let { item ->
         AlertDialog(
-            onDismissRequest = { toDelete = null},
+            onDismissRequest = { toDelete = null },
             title = { Text("Delete user?") },
             text = { Text("Remove ${item.user.name}? This action cannot be undone.") },
             confirmButton = {
@@ -121,11 +132,36 @@ fun AdminUserListScreen(mainNav: NavController, repo: UserRepository) {
             }
         )
     }
+
+    toRemoveProfile?.let { item ->
+        AlertDialog(
+            onDismissRequest = { toRemoveProfile = null },
+            title = { Text("Remove Image?") },
+            text = { Text("Remove ${item.user.name}'s Profile Image?") },
+            confirmButton = {
+                TextButton(onClick = {
+                    com.example.code.users.updateUser(item.user.deviceId, profileImageUrl = "",
+                        onDone = {
+                            val index = users.indexOf(item)
+                            if (index != -1) {
+                                users[index] = item.copy(imageUrl = "")
+                            }
+                            logged_user_img = ""
+                            toRemoveProfile = null
+                        })
+                }) { Text("Delete")}
+            },
+            dismissButton = {
+                TextButton(onClick = {toRemoveProfile = null}) {Text("Cancel") }
+            }
+        )
+    }
 }
 
 
 @Composable
-fun UserCard(item: UserListItem, onClick: () -> Unit, onDelete:() -> Unit) {
+fun UserCard(item: UserListItem, onClick: () -> Unit, onDelete:() -> Unit, onRemoveProfile:() -> Unit) {
+    val placeholderProfileImg = painterResource(R.drawable.placeholder_pp)
 
     Row(
         modifier = Modifier
@@ -134,29 +170,37 @@ fun UserCard(item: UserListItem, onClick: () -> Unit, onDelete:() -> Unit) {
             .clip(RoundedCornerShape(12.dp))
             .background(col.UserCard)
             .clickable(onClick = onClick),
-        verticalAlignment = Alignment.CenterVertically
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.SpaceBetween
     ) {
         Text(
             text = item.user.name,
             color = col.CardText,
-            fontSize = 15.sp,
+            fontSize = 18.sp,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.weight(1f).padding(start = 16.dp, end = 8.dp)
         )
         Box(modifier = Modifier.weight(0.9f).fillMaxHeight()) {
-            Image(
-                painter = painterResource(R.drawable.backgroundimg),
-                contentDescription = null,
+            AsyncImage(
+                model = item.imageUrl,
+                placeholder = placeholderProfileImg,
+                error = placeholderProfileImg,
                 contentScale = ContentScale.Crop,
-                modifier = Modifier.fillMaxSize()
+                modifier = Modifier.size(60.dp).clip(CircleShape),
+                contentDescription = null,
             )
-            Box(
-                modifier = Modifier
-                    .fillMaxHeight()
-                    .width(32.dp)
-                    .background(Brush.horizontalGradient(listOf(col.UserCard, Color.Transparent)))
-            )
+            if (item.imageUrl.isNotEmpty()) {
+                IconButton(
+                    onClick = onRemoveProfile,
+                    modifier = Modifier.align(Alignment.Center)
+                ) {
+                    Text(
+                        text = "❌",
+                        fontSize = 22.sp
+                    )
+                }
+            }
             IconButton(                                   // NEW
                 onClick = onDelete,
                 modifier = Modifier.align(Alignment.CenterEnd)

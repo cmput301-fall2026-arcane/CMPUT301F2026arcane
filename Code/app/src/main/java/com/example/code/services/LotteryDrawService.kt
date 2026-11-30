@@ -3,6 +3,7 @@ package com.example.code.services
 import com.example.code.model.Lottery
 import com.example.code.model.LotteryResult
 import com.example.code.model.WaitlistEntry
+import com.example.code.rules.assignCampsites
 import com.example.code.rules.buildResults
 import com.example.code.rules.isDrawDue
 import com.example.code.rules.resultId
@@ -36,7 +37,8 @@ sealed class DrawOutcome {
  */
 class LotteryDraw (
     private val db: FirebaseFirestore = FirebaseFirestore.getInstance(),
-    private val lotteries: LotteryService = LotteryService(db)
+    private val lotteries: LotteryService = LotteryService(db),
+    private val notifications: NotificationService = NotificationService(db),
 ) {
     private val waitlistRef = db.collection("waitlist")
     private val resultsRef = db.collection("results")
@@ -55,7 +57,10 @@ class LotteryDraw (
         return try {
             val document = lotteriesRef.document(lottery.id).get().await()
             if (!document.exists()) return DrawOutcome.Failure("Lottery not found")
-            if (document.getLong("drawnAt") != null) return DrawOutcome.AlreadyDrawn
+            if (document.getLong("drawnAt") != null) {
+                runCatching { notifyPending(lottery) }
+                return DrawOutcome.AlreadyDrawn
+            }
 
             val now = System.currentTimeMillis()
             if (!isDrawDue(now, lottery.closeDate, false)) return DrawOutcome.NotDue
@@ -69,12 +74,20 @@ class LotteryDraw (
 
             if (entries.isEmpty()) return DrawOutcome.NoEntrants
 
-            val results = buildResults(lottery.id, entries, winnerIds, now)
+            // use the saved campsites in case the lottery was edited after it was loaded
+            val campsiteIds = runCatching { document.toObject(Lottery::class.java)?.campsites }
+                .getOrNull()?.takeIf { it.isNotEmpty() } ?: lottery.campsites
+            val assigned = assignCampsites(winnerIds, campsiteIds)
+            val results = buildResults(lottery.id, entries, winnerIds, now, assigned)
             val batch = db.batch()
             for (result in results) {
                 batch.set(resultsRef.document(resultId(lottery.id, result.deviceId)), result)
             }
             batch.commit().await()
+
+            // The draw has already succeeded, so a failed notification shouldn't undo it
+            // Results stay notified = false, so notifyPending retries them next time
+            runCatching { notifications.sendLotteryResults(lottery, results) }
 
             DrawOutcome.Success(results.filter { it.won }, entries.size)
         } catch (e: IllegalStateException) {
@@ -82,6 +95,19 @@ class LotteryDraw (
         } catch (e: Exception) {
             DrawOutcome.Failure(e.message ?: "Could not run the draw")
         }
+    }
+
+    /**
+     * Sends result notifications that didn't go out when the lottery was drawn
+     *
+     * @param lottery the drawn lottery
+     */
+    private suspend fun notifyPending(lottery: Lottery) {
+        val pending = resultsRef.whereEqualTo("lotteryId", lottery.id)
+            .whereEqualTo("notified", false)
+            .get().await()
+            .toObjects(LotteryResult::class.java)
+        if (pending.isNotEmpty()) notifications.sendLotteryResults(lottery, pending)
     }
 
     /**

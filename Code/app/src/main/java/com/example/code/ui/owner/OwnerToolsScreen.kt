@@ -93,7 +93,7 @@ fun OwnerToolsScreen(nav: NavController, campsiteId: String) {
 
             MenuButton(
                 label = "Lottery Settings",
-                onClick = {},
+                onClick = { nav.navigate("ownerLottery/$campsiteId") },
                 height = 150.dp,
                 modifier = Modifier.fillMaxWidth()
             )
@@ -105,8 +105,8 @@ fun OwnerToolsScreen(nav: NavController, campsiteId: String) {
                 horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 MenuButton(
-                    label = "Current Lottery List",
-                    onClick = {},
+                    label = "Edit Campsite Details",
+                    onClick = { nav.navigate("ownerEditCampsite/$campsiteId") },
                     height = 75.dp,
                     modifier = Modifier.weight(1f)
                 )
@@ -121,38 +121,26 @@ fun OwnerToolsScreen(nav: NavController, campsiteId: String) {
             Spacer(Modifier.height(12.dp))
 
             MenuButton(
-                label = "Current Reservations",
-                onClick = {},
+                label = "Reservations",
+                onClick = { nav.navigate("ownerReservations/$campsiteId") },
                 height = 100.dp,
                 modifier = Modifier.fillMaxWidth()
             )
 
             Spacer(Modifier.height(12.dp))
 
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                MenuButton(
-                    label = "Past Reservations",
-                    onClick = {},
-                    height = 75.dp,
-                    modifier = Modifier.weight(1f)
-                )
-
-                MenuButton(
-                    label = "Canceled Reservations",
-                    onClick = {},
-                    height = 75.dp,
-                    modifier = Modifier.weight(1f)
-                )
-            }
+            MenuButton(
+                label = "Booking Calendar",
+                onClick = { nav.navigate("ownerBookingCalendar/$campsiteId") },
+                height = 75.dp,
+                modifier = Modifier.fillMaxWidth()
+            )
 
             Spacer(Modifier.height(12.dp))
 
             MenuButton(
                 label = "All Notifications Sent",
-                onClick = {},
+                onClick = { nav.navigate("ownerSentNotifications/$campsiteId") },
                 height = 100.dp,
                 modifier = Modifier.fillMaxWidth()
             )

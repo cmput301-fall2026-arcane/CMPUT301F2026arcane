@@ -1,10 +1,14 @@
 package com.example.code.model
 
-/* US 01.06.01 As an entrant, I want to view a list of my active reservations
-US 01.06.02 As an entrant, I want to view a list of my past reservations
+/*
+A Model class for reservation made by a lottery winner. All reservations will hold the same data
+shape. The ReservationRepository will save it there from Firestore and will be stored in the
+"reservations" collection under reservationId(lotteryId, deviceId), so a winner can only hold
+one reservation per lottery.
 
-One booking made by a lottery winner. Stored in the "reservations" collection under
-reservationId(lotteryId, deviceId), so a winner can only hold one reservation per lottery
+Role: Model
+
+Current Issues:
 */
 
 /**
@@ -29,5 +33,6 @@ data class Reservation(
     val startDate: Long = 0L,
     val endDate: Long = 0L,
     val createdAt: Long = 0L,
-    val cancelled: Boolean = false
+    val cancelled: Boolean = false,
+    val rulesAccepted: Boolean = false
 )

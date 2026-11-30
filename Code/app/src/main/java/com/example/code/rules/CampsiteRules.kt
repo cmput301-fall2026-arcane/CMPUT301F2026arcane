@@ -1,5 +1,7 @@
 package com.example.code.rules
 
+import com.example.code.model.Campsite
+
 /* US 02.01.02 As a campsite owner, I want to provide campsite details
 
 Checks the details typed into the campsite form. No Firestore calls so they can be unit tested.
@@ -89,4 +91,65 @@ fun errorFor(field: CampsiteField): String {
         CampsiteField.PRICE -> "Enter a price per night"
         CampsiteField.MAP_LOCATION -> "Pick the campsite on the map"
     }
+}
+
+
+/**
+ * The text an existing campsite's details fill the form with, so the owner can edit them
+ *
+ * @param campsite the saved campsite
+ * @return the form fields in the order name, location, max occupancy, price, description, tags,
+ * latitude, longitude. Zeros that mean "not set" come back blank
+ */
+fun campsiteFormValues(campsite: Campsite): List<String> {
+    fun number(value: Double): String =
+        if (value == 0.0) "" else if (value % 1.0 == 0.0) value.toLong().toString() else value.toString()
+    return listOf(
+        campsite.name,
+        campsite.location,
+        if (campsite.maxOccupancy > 0) campsite.maxOccupancy.toString() else "",
+        number(campsite.pricePerNight),
+        campsite.description,
+        campsite.tags.joinToString(", "),
+        if (campsite.latitude == 0.0 && campsite.longitude == 0.0) "" else campsite.latitude.toString(),
+        if (campsite.latitude == 0.0 && campsite.longitude == 0.0) "" else campsite.longitude.toString()
+    )
+}
+
+/**
+ * Turns a form that passed validateCampsite into a campsite ready to save. The repository fills
+ * in the id, owner and creation time
+ *
+ * @param name name of the campsite
+ * @param location written location of the campsite
+ * @param maxOccupancy max number of guests as typed
+ * @param price price per night as typed
+ * @param description details about the campsite
+ * @param tags the tags as one comma separated string
+ * @param latitude map location, north south
+ * @param longitude map location, east west
+ * @return the campsite draft, with text trimmed and tags cleaned up
+ */
+fun campsiteDraft(
+    name: String,
+    location: String,
+    maxOccupancy: String,
+    price: String,
+    description: String,
+    tags: String,
+    latitude: Double,
+    longitude: Double,
+    imagePath: String
+): Campsite {
+    return Campsite(
+        name = name.trim(),
+        location = location.trim(),
+        maxOccupancy = maxOccupancy.trim().toIntOrNull() ?: 0,
+        pricePerNight = price.trim().toDoubleOrNull() ?: 0.0,
+        description = description.trim(),
+        tags = normalizeTags(tags).toMutableList(),
+        latitude = latitude,
+        longitude = longitude,
+        imagePath = imagePath
+    )
 }

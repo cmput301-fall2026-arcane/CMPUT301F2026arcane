@@ -20,6 +20,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -40,6 +41,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
+import coil3.compose.AsyncImage
+import coil3.compose.AsyncImagePainter.State.Empty.painter
 import com.example.code.model.Campsite
 import com.example.code.repositories.CampsiteRepository
 import com.example.code.R
@@ -56,8 +59,6 @@ fun AdminCampsiteListScreen(mainNav: NavController, repo: CampsiteRepository) {
     remember { repo.listenToAll()
         true
     }
-
-    var toDelete by remember { mutableStateOf<Campsite?>(null) }
 
     Column(
         modifier = Modifier.fillMaxSize().systemBarsPadding().padding(bottom = 100.dp),
@@ -85,8 +86,8 @@ fun AdminCampsiteListScreen(mainNav: NavController, repo: CampsiteRepository) {
             items(repo.liveCampsites, key = {it.id}) { item ->
                 ACampsiteCard (
                     item = item,
-                    onClick = {},
-                    onDelete = { toDelete = item }
+                    onClick = { mainNav.navigate("campsite/${item.id}") },
+                    onIcon = { mainNav.navigate("adminReviews/${item.id}") }
                 )
             }
         }
@@ -98,28 +99,11 @@ fun AdminCampsiteListScreen(mainNav: NavController, repo: CampsiteRepository) {
     ) {
         BottomNavBar("users", mainNav)
     }
-
-    toDelete?.let { item ->
-        AlertDialog(
-            onDismissRequest = { toDelete = null},
-            title = { Text("Delete user?") },
-            text = { Text("Remove ${item.name}? This action cannot be undone.") },
-            confirmButton = {
-                TextButton(onClick = {
-                    repo.deleteCampsite(item.id)
-                    toDelete = null
-                }) { Text("Delete")}
-            },
-            dismissButton = {
-                TextButton(onClick = {toDelete = null}) {Text("Cancel") }
-            }
-        )
-    }
 }
 
 
 @Composable
-fun ACampsiteCard(item: Campsite, onClick: () -> Unit, onDelete:() -> Unit) {
+fun ACampsiteCard(item: Campsite, onClick: () -> Unit, onIcon: () -> Unit) {
 
     Row(
         modifier = Modifier
@@ -139,8 +123,10 @@ fun ACampsiteCard(item: Campsite, onClick: () -> Unit, onDelete:() -> Unit) {
             modifier = Modifier.weight(1f).padding(start = 16.dp, end = 8.dp)
         )
         Box(modifier = Modifier.weight(0.9f).fillMaxHeight()) {
-            Image(
-                painter = painterResource(R.drawable.backgroundimg),
+            AsyncImage(
+                model = item.imagePath,
+                placeholder = painterResource(R.drawable.backgroundimg),
+                error = painterResource(R.drawable.backgroundimg),
                 contentDescription = null,
                 contentScale = ContentScale.Crop,
                 modifier = Modifier.fillMaxSize()
@@ -151,14 +137,11 @@ fun ACampsiteCard(item: Campsite, onClick: () -> Unit, onDelete:() -> Unit) {
                     .width(32.dp)
                     .background(Brush.horizontalGradient(listOf(col.UserCard, Color.Transparent)))
             )
-            IconButton(                                   // NEW
-                onClick = onDelete,
+            IconButton(
+                onClick = onIcon,
                 modifier = Modifier.align(Alignment.CenterEnd)
             ) {
-                Text(
-                    text = "🗑️",
-                    fontSize = 22.sp
-                )
+                Text(text="✍", fontSize=25.sp)
             }
         }
     }

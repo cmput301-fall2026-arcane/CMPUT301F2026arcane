@@ -52,6 +52,13 @@ import com.example.code.ui.navigation.BottomNavBar
 import com.example.code.rules.CampsiteFilters
 import com.example.code.rules.filterCampsites
 import com.example.code.rules.filterSummary
+import com.example.code.rules.staysByCampsite
+import com.example.code.repositories.LotteryRepository
+import androidx.compose.runtime.LaunchedEffect
+import coil3.compose.AsyncImage
+import com.example.code.services.CampsiteReviews
+import com.example.code.services.RatingSummary
+import kotlin.coroutines.cancellation.CancellationException
 
 //private val sampleCampsites = listOf(
 //    CampsiteListItem(Campsite(id = "sample1", name = "Banff-ish Park", location = "Banff"), true),
@@ -62,7 +69,9 @@ import com.example.code.rules.filterSummary
 //)
 data class CampsiteListItem(
     val campsite: Campsite,
-    val lotteryOpen: Boolean = true
+    val lotteryOpen: Boolean = true,
+    val rating: Int = 0,
+    val stays: List<Pair<Long, Long>> = emptyList()
 )
 
 
@@ -79,10 +88,36 @@ fun UserCampsiteListScreen(mainNav: NavController) {
         onDispose { sites.stopListening() }
     }
 
-    // TODO: load from CampsiteRepository instead of the sample list
+    var ratings by remember { mutableStateOf<Map<String, RatingSummary>>(emptyMap()) }
+    LaunchedEffect(Unit) {
+        ratings = try {
+            CampsiteReviews().ratingsByCampsite()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            emptyMap()
+        }
+    }
+
+    // the nights each campsite's lotteries give away, which the date filter checks
+    var stays by remember { mutableStateOf<Map<String, List<Pair<Long, Long>>>>(emptyMap()) }
+    LaunchedEffect(Unit) {
+        stays = try {
+            staysByCampsite(LotteryRepository().allLotteries())
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            emptyMap()
+        }
+    }
+
     val shown =
         filterCampsites(sites.liveCampsites.map {
-            CampsiteListItem(it)
+            CampsiteListItem(
+                it,
+                rating = ratings[it.id]?.stars ?: 0,
+                stays = stays[it.id] ?: emptyList()
+            )
         }, search, filters)
 
     Scaffold(
@@ -210,17 +245,21 @@ fun CampsiteCard(item: CampsiteListItem, onClick: () -> Unit) {
             .clickable(onClick = onClick),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Text(
-            text = item.campsite.name,
-            color = col.CardText,
-            fontSize = 15.sp,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.weight(1f).padding(start = 16.dp, end = 8.dp)
-        )
+        Column(modifier = Modifier.weight(1f).padding(start = 16.dp, end = 8.dp)) {
+            Text(
+                text = item.campsite.name,
+                color = col.CardText,
+                fontSize = 15.sp,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            StarRating(item.rating)
+        }
         Box(modifier = Modifier.weight(0.9f).fillMaxHeight()) {
-            Image(
-                painter = painterResource(R.drawable.backgroundimg),
+            AsyncImage(
+                model = item.campsite.imagePath,
+                placeholder = painterResource(R.drawable.backgroundimg),
+                error = painterResource(R.drawable.backgroundimg),
                 contentDescription = null,
                 contentScale = ContentScale.Crop,
                 modifier = Modifier.fillMaxSize()

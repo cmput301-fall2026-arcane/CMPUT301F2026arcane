@@ -1,5 +1,7 @@
 package com.example.code.ui.entrant
 
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -20,32 +22,30 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.DatePickerDefaults
-import androidx.compose.material3.DateRangePicker
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.rememberDateRangePickerState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.input.pointer.PointerEventPass
-import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
+import coil3.compose.AsyncImage
 import com.example.code.col
+import com.example.code.services.NotificationService
 import com.example.code.services.loadCampsiteNow
 import com.example.code.model.Campsite
 import com.example.code.model.Reservation
@@ -55,7 +55,13 @@ import com.example.code.rules.isReservationActive
 import com.example.code.rules.todayUtcMillis
 import com.example.code.ui.navigation.BottomNavBar
 import com.example.code.rules.formatDateRange
+import com.example.code.rules.reservationCsv
+import com.example.code.ui.components.CampsiteCalendarView
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import java.io.IOException
+import kotlin.collections.emptySet
 import kotlin.coroutines.cancellation.CancellationException
 
 /* US 01.06.01 As an entrant, I want to view a list of my active reservations
@@ -64,7 +70,6 @@ US 01.06.02 As an entrant, I want to view a list of my past reservations
 Details of one reservation: the campsite, the booked nights on a calendar, and a Cancel
 Reservation button that only shows while the reservation is still active
 
-Not built yet: the View Messages button from the design
 */
 
 // TODO: move into Color.kt
@@ -79,6 +84,7 @@ private val CancelSalmon = Color(0xFFD9A08B)
 @Composable
 fun ReservationDetailScreen(nav: NavController, reservationId: String) {
     val reservationsRepo = remember { ReservationRepository() }
+    val notifications = remember { NotificationService() }
     val campsitesRepo = remember { CampsiteRepository() }
     val scope = rememberCoroutineScope()
     var reservation by remember { mutableStateOf<Reservation?>(null) }
@@ -87,6 +93,29 @@ fun ReservationDetailScreen(nav: NavController, reservationId: String) {
     var error by remember { mutableStateOf<String?>(null) }
     var busy by remember { mutableStateOf(false) }
     var showCancelConfirm by remember { mutableStateOf(false) }
+    var status by remember { mutableStateOf<String?>(null) }
+    val context = LocalContext.current
+    val saveCsv = rememberLauncherForActivityResult(
+        ActivityResultContracts.CreateDocument("text/csv")
+    ) { uri ->
+        val toSave = reservation
+        if (uri != null && toSave != null) {
+            scope.launch {
+                status = try {
+                    withContext(Dispatchers.IO) {
+                        val stream = context.contentResolver.openOutputStream(uri, "wt")
+                            ?: throw IOException("Could not open the file")
+                        stream.use { it.write(reservationCsv(toSave).toByteArray()) }
+                    }
+                    "CSV saved"
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    "Could not save the CSV"
+                }
+            }
+        }
+    }
 
     LaunchedEffect(reservationId) {
         try {
@@ -123,7 +152,10 @@ fun ReservationDetailScreen(nav: NavController, reservationId: String) {
                         todayUtcMillis()
                     ) && !busy,
                     onBack = { nav.popBackStack() },
-                    onCancel = { showCancelConfirm = true }
+                    onCancel = { showCancelConfirm = true },
+                    status = status,
+                    onMessage = { nav.navigate("reservationMessages/${loaded.id}") },
+                    onDownload = { saveCsv.launch("reservation.csv") }
                 )
             }
         }
@@ -143,6 +175,7 @@ fun ReservationDetailScreen(nav: NavController, reservationId: String) {
                         try {
                             reservationsRepo.cancel(current.id)
                             reservation = current.copy(cancelled = true)
+                            runCatching { notifications.sendReservationCancellation(current) }
                         } catch (e: CancellationException) {
                             throw e
                         } catch (e: Exception) {
@@ -166,7 +199,9 @@ fun ReservationDetailScreen(nav: NavController, reservationId: String) {
  * @param campsite the booked campsite, or null if it couldn't be loaded
  * @param canCancel true shows the Cancel Reservation button
  * @param onBack called when the back button is tapped
- * @param onCancel called when Cancel Reservation is tapped
+ * @param status result of the last message or download, or null
+ * @param onMessage called when Messages is tapped
+ * @param onDownload called when Download CSV is tapped
  */
 @Composable
 private fun ReservationDetailsCard(
@@ -174,7 +209,10 @@ private fun ReservationDetailsCard(
     campsite: Campsite?,
     canCancel: Boolean,
     onBack: () -> Unit,
-    onCancel: () -> Unit
+    onCancel: () -> Unit,
+    status: String?,
+    onMessage: () -> Unit,
+    onDownload: () -> Unit
 ) {
     Column(
         modifier = Modifier
@@ -194,11 +232,10 @@ private fun ReservationDetailsCard(
                 fontSize = 22.sp,
                 modifier = Modifier.padding(16.dp)
             )
-            Image(
-                painter = campsiteImage(campsite ?: Campsite(
-                    name = reservation.campsiteName
-                )
-                ),
+            AsyncImage(
+                model = campsite?.imagePath,
+                placeholder = campsiteImage(campsite ?: Campsite(name = reservation.campsiteName)),
+                error = campsiteImage(campsite ?: Campsite(name = reservation.campsiteName)),
                 contentDescription = null,
                 contentScale = ContentScale.Crop,
                 modifier = Modifier.fillMaxWidth().height(160.dp)
@@ -217,7 +254,12 @@ private fun ReservationDetailsCard(
                     fontWeight = FontWeight.Bold
                 )
                 if (reservation.cancelled) {
-                    Text("This reservation was cancelled", color = col.CardText, fontSize = 14.sp)
+                    Text(
+                        "This reservation has been cancelled",
+                        color = CancelledRed,
+                        fontSize = 14.sp,
+                        fontWeight = FontWeight.Bold
+                    )
                 }
                 campsite?.let {
                     Spacer(modifier = Modifier.height(8.dp))
@@ -258,51 +300,67 @@ private fun ReservationDetailsCard(
                         }
                     }
                 }
+                Spacer(modifier = Modifier.height(12.dp))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(16.dp)
+                ) {
+                    Button(
+                        onClick = onMessage,
+                        shape = RoundedCornerShape(6.dp),
+                        contentPadding = PaddingValues(horizontal = 8.dp),
+                        colors = ButtonDefaults.buttonColors(containerColor = col.CampsiteCardWaitlist),
+                        modifier = Modifier.weight(1f).height(36.dp)
+                    ) {
+                        Text("MESSAGES", color = col.CardText, fontSize = 13.sp)
+                    }
+
+                    Button(
+                        onClick = onDownload,
+                        shape = RoundedCornerShape(6.dp),
+                        contentPadding = PaddingValues(horizontal = 8.dp),
+                        colors = ButtonDefaults.buttonColors(containerColor = col.CampsiteCardWaitlist),
+                        modifier = Modifier.weight(1f).height(36.dp)
+                    ) {
+                        Text("DOWNLOAD CSV", color = col.CardText, fontSize = 13.sp)
+                    }
+                }
+                status?.let {
+                    Spacer(modifier = Modifier.height(10.dp))
+                    Text(
+                        text = it,
+                        color = col.CardText,
+                        fontSize = 14.sp,
+                        fontWeight = FontWeight.Bold,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
             }
         }
     }
 }
 
 /**
- * A calendar with the booked nights highlighted. It's read only: every touch is swallowed before
- * the calendar sees it, so the dates can't be changed here
+ * The shared campsite calendar with the booked nights highlighted. It's only for looking: tapping
+ * a day doesn't change the dates
  *
  * @param startDate first night, as UTC midnight millis
  * @param endDate last night, as UTC midnight millis
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun BookedDatesCalendar(startDate: Long, endDate: Long) {
-    val state = rememberDateRangePickerState(
-        initialSelectedStartDateMillis = startDate,
-        initialSelectedEndDateMillis = endDate,
-        initialDisplayedMonthMillis = startDate
-    )
-    Box(
+    CampsiteCalendarView(
+        unavailableDates = emptySet(),
+        highlightStart = startDate,
+        highlightEnd = endDate,
+        headline = formatDateRange(startDate, endDate),
+        onFreeDayTapped = {},
+        title = null,
+        containerColor = col.FocusedInputContainer,
         modifier = Modifier
             .fillMaxWidth()
             .height(420.dp)     // the calendar scrolls, so it needs a fixed height in this column
             .clip(RoundedCornerShape(16.dp))
-            .background(col.FocusedInputContainer)
-            .pointerInput(Unit) {
-                awaitPointerEventScope {
-                    while (true) {
-                        awaitPointerEvent(PointerEventPass.Initial).changes.forEach { it.consume() }
-                    }
-                }
-            }
-    ) {
-        DateRangePicker(
-            state = state,
-            title = {},
-            showModeToggle = false,
-            colors = DatePickerDefaults.colors(
-                containerColor = col.FocusedInputContainer,
-                selectedDayContainerColor = col.SubmitButton,
-                dayInSelectionRangeContainerColor = col.CampsiteCardOpen,
-                todayDateBorderColor = col.SubmitButton
-            ),
-            modifier = Modifier.fillMaxSize()
-        )
-    }
+    )
 }
