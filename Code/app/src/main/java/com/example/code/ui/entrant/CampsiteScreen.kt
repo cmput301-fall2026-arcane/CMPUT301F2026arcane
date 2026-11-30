@@ -110,7 +110,6 @@ fun CampsiteScreen(mainNav: NavController, campsiteId: String) {
     var confirmDeleteImage by remember { mutableStateOf(false)}
     var confirmDeleteCampsite by remember { mutableStateOf(false)}
 
-
     // load the campsite once when the screen opens
     LaunchedEffect(campsiteId) {
         repo.loadCampsite(
@@ -317,6 +316,8 @@ internal fun CampsiteDetailsCard(
     rating: Int = 0,
     reviews: @Composable () -> Unit = {}
 ) {
+    var imPath by remember { mutableStateOf(campsite.imagePath) }
+
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -332,7 +333,7 @@ internal fun CampsiteDetailsCard(
             Header(campsite, rating)
 
             AsyncImage(
-                model = campsite.imagePath,
+                model = imPath,
                 placeholder = campsiteImage(campsite),
                 error = campsiteImage(campsite),
                 contentDescription = null,

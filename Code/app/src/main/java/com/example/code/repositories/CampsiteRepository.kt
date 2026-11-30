@@ -240,7 +240,7 @@ class CampsiteRepository (db: FirebaseFirestore = FirebaseFirestore.getInstance(
             return
         }
         campsitesRef.document(id)
-            .update("imageUrl", "")
+            .update("imagePath", "")
             .addOnSuccessListener { onResult(true) }
             .addOnFailureListener { onResult(false) }
     }
