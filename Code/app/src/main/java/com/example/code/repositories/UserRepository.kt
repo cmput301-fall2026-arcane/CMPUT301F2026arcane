@@ -6,12 +6,16 @@ import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.toObject
 
-/* The user repository handles all of the reading and writing to Firestore in the "users"
+/*
+The user repository handles all of the reading and writing to Firestore in the "users"
 collection. Each user document will use the device id as the document id. The app will call this
 repository when it wants to access Firebase. MainActivity calls it once at launch to create or load
 a user
 
-Updating and deleting have not been built yet
+Role: Repository Pattern
+
+Current Issues:
+- Updating and deleting have not been built yet
 * */
 /**
  * Loads and creates users in Firestore keyed by device id

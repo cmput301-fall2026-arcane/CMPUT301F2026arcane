@@ -9,11 +9,17 @@ import com.google.firebase.firestore.FieldPath
 import com.google.firebase.firestore.FirebaseFirestore
 import kotlinx.coroutines.tasks.await
 
-/* US 01.01.06 As an entrant, I want to join an active lottery from the campsite details screen
+/*
+US 01.01.06 As an entrant, I want to join an active lottery from the campsite details screen
 US 01.02.01 As an entrant, I want to join the waiting list for a campsite lottery
 
-Read only lookups an entrant's screens need from the "lotteries", "waitlist" and "results"
-collections. Joining, leaving and drawing stay in CampsiteWaitlist and LotteryDraw
+A repository of lottery that screens use to look up lottery information that is stored in Firestore.
+It looks up all lotteries that are associated to a campsite, lotteries by id, the lottery draw
+results, and every lottery an entrant has entered.
+
+Role: Repository Pattern
+
+Current Issues:
 */
 
 private const val TAG = "LotteryRepository"
@@ -83,6 +89,13 @@ class LotteryRepository(db: FirebaseFirestore = FirebaseFirestore.getInstance())
             .mapNotNull { runCatching { it.toObject(LotteryResult::class.java) }.getOrNull() }
     }
 
+    /**
+     * Converts a Firestore document into a lottery. If the lottery cannot be converted it is
+     * skipped and logged.
+     *
+     * @param doc snapshot of the Firestore document
+     * @return the lottery or null (if document could not be converted)
+     */
     private fun toLottery(doc: DocumentSnapshot): Lottery? {
         return runCatching { doc.toObject(Lottery::class.java) }
             .onFailure { Log.e(TAG, "Skipped lottery ${doc.id}", it) }

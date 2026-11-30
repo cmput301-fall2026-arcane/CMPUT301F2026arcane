@@ -17,6 +17,10 @@ US 01.06.02 As an entrant, I want to view a list of my past reservations
 
 Reads and writes the "reservations" collection. A reservation is made by a lottery winner and is
 cancelled rather than deleted, so it still shows under past reservations
+
+Role: Repository Pattern
+
+Current Issues:
 */
 
 private const val TAG = "ReservationRepository"
