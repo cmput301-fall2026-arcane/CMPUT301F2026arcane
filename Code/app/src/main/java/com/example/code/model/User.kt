@@ -1,10 +1,14 @@
 package com.example.code.model
 
-/* This is a model class for a user of the app. They are identified by their device id instead
+/*
+This is a model class for a user of the app. They are identified by their device id instead
 of a username and password. UserRepository creates a user on first launch and stores the user in
 Firestore using the device id as the document id
 
-Not everything has been modeled yet
+Role: Model
+
+Current Issues:
+- Not everything has been modeled yet
 */
 
 enum class Role {
