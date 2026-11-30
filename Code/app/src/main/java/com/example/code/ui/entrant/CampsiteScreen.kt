@@ -301,7 +301,7 @@ fun CampsiteScreen(mainNav: NavController, campsiteId: String) {
  * @param reviews content drawn under the card, the reviews section, empty by default
  */
 @Composable
-private fun CampsiteDetailsCard(
+internal fun CampsiteDetailsCard(
     campsite: Campsite,
     lotteryLabel: String,
     lotteryEnabled: Boolean,

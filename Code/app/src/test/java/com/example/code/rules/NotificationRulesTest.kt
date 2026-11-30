@@ -48,10 +48,25 @@ class NotificationRulesTest {
         Assert.assertEquals("Reservation cancelled", notificationTitle(NotificationType.RESERVATION_CANCELLED))
     }
 
-    // US 02.10.01
+    // US 01.14.01, US 02.10.01, US 02.12.01
     @Test
-    fun ownerMessageTitle() {
-        Assert.assertEquals("Message from the campsite owner", notificationTitle(NotificationType.MESSAGE))
+    fun messageTitleNamesTheSender() {
+        Assert.assertEquals(
+            "Message from Priya Sharma",
+            notificationTitle(NotificationType.MESSAGE, "Priya Sharma")
+        )
+    }
+
+    @Test
+    fun messageTitleWithoutASenderName() {
+        Assert.assertEquals("Message from Arcane user", notificationTitle(NotificationType.MESSAGE))
+    }
+
+    @Test
+    fun onlyMessagesUseTheSenderName() {
+        NotificationType.entries.filter { it != NotificationType.MESSAGE }.forEach {
+            Assert.assertEquals(notificationTitle(it), notificationTitle(it, "Priya Sharma"))
+        }
     }
 
     // US 02.10.02

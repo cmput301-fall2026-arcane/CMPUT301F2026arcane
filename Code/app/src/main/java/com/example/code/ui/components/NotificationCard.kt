@@ -33,9 +33,12 @@ fun NotificationCard(
     Card(
         modifier = Modifier
             .fillMaxWidth()
+            .clip(RoundedCornerShape(12.dp))
             .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier),
         shape = RoundedCornerShape(12.dp),
-        colors = CardDefaults.cardColors(containerColor = col.HomeButton)
+        colors = CardDefaults.cardColors(
+            containerColor = if (unread) col.CampsiteCardOpen else col.HomeButton
+        )
     ) {
         Row(modifier = Modifier.padding(16.dp), verticalAlignment = Alignment.Top) {
             if (unread) {
@@ -44,16 +47,16 @@ fun NotificationCard(
                         .padding(top = 6.dp, end = 10.dp)
                         .size(10.dp)
                         .clip(CircleShape)
-                        .background(col.CampsiteCardOpen)
+                        .background(col.SubmitButton)
                 )
             }
             Column(Modifier.weight(1f)) {
                 Text(
-                    title, color = col.HomeButtonText, fontSize = 18.sp,
+                    title, color = col.CardText, fontSize = 18.sp,
                     fontWeight = if (unread) FontWeight.Bold else FontWeight.Normal
                 )
-                if (body.isNotEmpty()) Text(body, color = col.HomeButtonText)
-                Text(time, color = col.HomeButtonText.copy(alpha = 0.7f), fontSize = 12.sp)
+                if (body.isNotEmpty()) Text(body, color = col.CardText, fontSize = 14.sp)
+                Text(time, color = col.CardText.copy(alpha = 0.7f), fontSize = 12.sp)
             }
         }
     }

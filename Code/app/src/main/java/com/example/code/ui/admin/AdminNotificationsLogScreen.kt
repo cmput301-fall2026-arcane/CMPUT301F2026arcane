@@ -90,7 +90,7 @@ fun AdminNotificationsLogScreen(navController: NavController) {
                 else -> items(shown, key = { it.id }) { n ->
                     val sender = if (n.senderId == SYSTEM_SENDER) "System" else n.senderId
                     NotificationCard(
-                        title = notificationTitle(n.type) + if (n.suppressed) " (opted out)" else "",
+                        title = notificationTitle(n.type, n.senderName) + if (n.suppressed) " (opted out)" else "",
                         body = "From: $sender\nTo: ${n.recipientId}\n${n.content}",
                         time = format.format(Date(n.timestamp))
                     )

@@ -6,6 +6,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import org.junit.Assert.assertTrue
+import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -15,6 +16,8 @@ import com.example.code.model.Campsite
 import com.example.code.rules.EntrantLotteryStatus
 import com.example.code.rules.canPressLotteryButton
 import com.example.code.rules.lotteryButtonLabel
+import com.example.code.repositories.CampsiteRepository
+import com.example.code.sites
 
 // US 01.01.05 - As an entrant, I want to see details of a campsite.
 // US 01.01.06 - As an entrant, I want to join an active lottery from the campsite details screen.
@@ -35,6 +38,12 @@ class       CampsiteDetailsTest {
         description = "Lakeside tent sites with views of Mount Rundle. Fire pits, potable water and flush toilets nearby."
     )
 
+    // The card's QR code uses the global that MainActivity normally sets up
+    @Before
+    fun setUpSites() {
+        sites = CampsiteRepository()
+    }
+
     // Builds the button the same way CampsiteScreen does, from the entrant's lottery status
     private fun showDetails(
         site: Campsite = campsite,
@@ -49,7 +58,10 @@ class       CampsiteDetailsTest {
                 lotteryEnabled = canPressLotteryButton(status),
                 lotteryMessage = null,
                 onBack = onBack,
-                onLotteryButton = onLotteryButton
+                onLotteryButton = onLotteryButton,
+                isAdmin = false,
+                onDeleteImage = {},
+                onDeleteCampsite = {}
             )
         }
     }

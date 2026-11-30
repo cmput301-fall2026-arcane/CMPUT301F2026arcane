@@ -18,6 +18,7 @@ enum class NotificationType {
  *
  * @property id Firestore doc id
  * @property senderId user id of the sender
+ * @property senderName name of the sender when it was sent, empty for system notifications
  * @property recipientId user id of the recipient
  * @property type type of notification
  * @property content text of the notification
@@ -26,12 +27,14 @@ enum class NotificationType {
  * @property lotteryId id of the lottery the notification is for
  * @property reservationId id of the reservation the notification is for
  * @property batchId shared by every notification from the same send
- * @property suppressed true if the recipient had opted out, so it's logged but not shown to them
+ * @property suppressed true if the recipient had opted out, so they get no system notification
+ * @property alerted true once the recipient's device has handled its system notification
  * @property read true if the notification has been read
  */
 data class Notification(
     @DocumentId val id: String = "",
     val senderId: String = "",
+    val senderName: String = "",
     val recipientId: String = "",
     val type: NotificationType = NotificationType.MESSAGE,
     val title: String = "",
@@ -42,5 +45,6 @@ data class Notification(
     val lotteryId: String = "",
     val reservationId: String = "",
     val suppressed: Boolean = false,
+    val alerted: Boolean = false,
     val read: Boolean = false,
 )

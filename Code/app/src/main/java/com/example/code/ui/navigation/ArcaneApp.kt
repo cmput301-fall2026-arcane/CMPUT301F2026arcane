@@ -1,16 +1,25 @@
 package com.example.code.ui.navigation
 
+import android.Manifest
+import android.os.Build
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
+import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.example.code.ui.admin.AdminCampsiteListScreen
 import com.example.code.ui.admin.AdminUserListScreen
@@ -26,6 +35,9 @@ import com.example.code.ui.owner.OwnerToolsScreen
 import com.example.code.ui.owner.OwnerWaitlistScreen
 import com.example.code.ui.profile.ProfileScreen
 import com.example.code.R
+import com.example.code.logged_in_device
+import com.example.code.services.NotificationService
+import com.example.code.services.showSystemNotification
 import com.example.code.ui.entrant.ReservationDetailScreen
 import com.example.code.ui.entrant.ReservationsScreen
 import com.example.code.ui.start.StartScreens
@@ -37,6 +49,7 @@ import com.example.code.ui.owner.OwnerSentNotificationsScreen
 import com.example.code.ui.entrant.ScannerScreen
 import com.example.code.users
 import com.example.code.ui.admin.AdminReviewsScreen
+import com.example.code.ui.owner.OwnerReservationsScreen
 
 @Composable
 fun ArcaneApp() {
@@ -54,6 +67,28 @@ fun ArcaneApp() {
     }
 
     val mainNavCon = rememberNavController()
+
+    // reading the current route re-checks who is signed in after every navigation
+    val context = LocalContext.current
+    val entry by mainNavCon.currentBackStackEntryAsState()
+    val device = if (entry?.destination?.route == "start") "" else logged_in_device
+    val askPermission = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) {}
+
+    LaunchedEffect(device) {
+        if (device.isNotEmpty() && Build.VERSION.SDK_INT >= 33) {
+            askPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
+        }
+    }
+    DisposableEffect(device) {
+        val alerts = if (device.isEmpty()) null else {
+            NotificationService().listenForAlerts(device) {
+                showSystemNotification(context.applicationContext, it)
+            }
+        }
+        onDispose { alerts?.remove() }
+    }
 
     NavHost(navController = mainNavCon, startDestination = "start") {
         composable("start") { StartScreens(mainNavCon) }
@@ -76,6 +111,9 @@ fun ArcaneApp() {
             ReservationDetailScreen(mainNavCon, entry.arguments?.getString("reservationId") ?: "")
         }
         composable("ownerCampsites") { CampsiteOwnerListPage(mainNavCon) }
+        composable("ownerReservations/{campsiteId}") { entry ->
+            OwnerReservationsScreen(mainNavCon, entry.arguments?.getString("campsiteId") ?: "")
+        }
         composable("ownerCreateCampsite") { CampsiteCreateScreen(mainNavCon) }
         composable("ownerSentNotifications/{campsiteId}") { entry ->
             OwnerSentNotificationsScreen(mainNavCon, entry.arguments?.getString("campsiteId") ?: "")

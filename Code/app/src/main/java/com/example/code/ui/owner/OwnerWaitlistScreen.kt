@@ -32,6 +32,7 @@ import com.example.code.services.LotteryDraw
 import com.example.code.repositories.LotteryRepository
 import com.example.code.col
 import com.example.code.logged_in_device
+import com.example.code.logged_in_name
 import com.example.code.services.NotificationService
 import com.example.code.ui.components.ComposeMessageDialog
 import com.example.code.ui.navigation.BottomNavBar
@@ -131,7 +132,8 @@ fun OwnerWaitlistScreen(nav: NavController, campsiteId: String) {
                 onSend = { text ->
                     scope.launch {
                         status = try {
-                            val count = notifications.sendToWaitlist(logged_in_device, lotteryId, text)
+                            val count = notifications.sendToWaitlist(logged_in_device,
+                                logged_in_name, lotteryId, text)
                             "Sent to $count entrants"
                         } catch (e: CancellationException) {
                             throw e

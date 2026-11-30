@@ -145,6 +145,25 @@ class ReservationRepository(private val db: FirebaseFirestore = FirebaseFirestor
             }
     }
 
+    /**
+     * Loads every reservation made at a campsite, including cancelled ones
+     *
+     * @param campsiteId id of the campsite
+     *
+     * @return its reservations, empty if the campsite id is empty
+     */
+    suspend fun reservationsForCampsite(campsiteId: String): List<Reservation> {
+        if (campsiteId.isEmpty()) return emptyList()
+        return reservationsRef.whereEqualTo("campsiteId", campsiteId).get().await()
+            .documents
+            .mapNotNull { doc ->
+                runCatching { doc.toObject(Reservation::class.java) }
+                    .onFailure { Log.e(TAG, "Skipped reservation ${doc.id}", it) }
+                    .getOrNull()
+                    ?.copy(id = doc.id)
+            }
+    }
+
 
     /**
      * Cancels a reservation. It stays in Firestore marked as cancelled
