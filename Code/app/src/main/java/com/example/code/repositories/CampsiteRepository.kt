@@ -252,17 +252,19 @@ class CampsiteRepository (db: FirebaseFirestore = FirebaseFirestore.getInstance(
      *
      * @return the campsite
      */
-    fun getCampsite(id: String): Campsite? {
-        var campsite: Campsite? = null
+    fun getCampsite(
+        id: String,
+        onDone: (Campsite?) -> Unit
+    ) {
         campsitesRef.document(id)
             .get()
             .addOnSuccessListener { document ->
-                campsite = document.toObject<Campsite>()
+                onDone(document.toObject<Campsite>())
             }
             .addOnFailureListener { e ->
-                // TODO: Passback status
+                Log.e("CampsiteRepository", "Failed to get campsite", e)
+                onDone(null)
             }
-        return campsite
     }
 
     /**
