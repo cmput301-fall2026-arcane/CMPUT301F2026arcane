@@ -273,7 +273,7 @@ fun EditDetailsScreen(mainNav: NavController) {
         )
         Spacer(modifier = Modifier.height(25.dp))
         AsyncImage(
-            model = logged_user_img,
+            model = profileImageUrl,
             contentDescription = "Profile",
             placeholder = placeholderProfileImg,
             error = placeholderProfileImg,
@@ -369,7 +369,10 @@ fun EditDetailsScreen(mainNav: NavController) {
             ImageOptions(
                 url = profileImageUrl,
                 { uri ->
-                    uploadProfileImg(uri, dId, { downloadUrl -> profileImageUrl = downloadUrl })
+                    uploadProfileImg(uri, dId, { downloadUrl ->
+                        profileImageUrl = downloadUrl
+                        logged_user_img = downloadUrl
+                    })
                     showSheet = false
                 },
                 {
@@ -397,6 +400,7 @@ fun EditDetailsScreen(mainNav: NavController) {
  * @param email input field for mutation
  * @param phone input field for mutation
  * @param deviceID input field for creation and query
+ * @param purl input field for profile image url
  * @param onDone callback function to handle success levels
  */
 fun handleEditDetails(name: String, email: String, phone: String,
@@ -416,6 +420,7 @@ fun handleEditDetails(name: String, email: String, phone: String,
             logged_in_device = deviceID
             logged_in_email = email
             logged_in_phone = phone
+            logged_user_img = purl
             onDone(0)
         }
     })
