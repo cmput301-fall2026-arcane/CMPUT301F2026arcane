@@ -13,6 +13,7 @@ import com.example.code.repositories.ReservationRepository
 import com.example.code.rules.EntrantLotteryStatus
 import com.example.code.rules.entrantLotteryStatus
 import com.example.code.rules.isDrawDue
+import com.example.code.rules.isWaitlistFull
 import com.example.code.rules.myLotteryOrder
 import com.example.code.rules.pickLotteryForCampsite
 import com.example.code.rules.reservationId
@@ -126,14 +127,20 @@ class EntrantLotteries(
     }
 
     /**
-     * Enters the entrant into a lottery by adding them to its waitlist
+     * Enters the entrant into a lottery by adding them to its waitlist. A lottery with a waitlist
+     * limit is checked against its current entrants first
      */
-    suspend fun enter(lottery: Lottery, entrant: User): JoinResult =
-        suspendCancellableCoroutine { cont ->
+    suspend fun enter(lottery: Lottery, entrant: User): JoinResult {
+        if (lottery.capacity > 0) {
+            val count = waitlist.getEntriesForLottery(lottery.id).distinctBy { it.deviceId }.size
+            if (isWaitlistFull(count, lottery.capacity)) return JoinResult.WaitlistFull
+        }
+        return suspendCancellableCoroutine { cont ->
             waitlist.joinWaitlist(entrant, lottery.id, lottery.openDate, lottery.closeDate) {
                 if (cont.isActive) cont.resume(it)
             }
         }
+    }
 
     /**
      * Takes the entrant out of a lottery's waitlist. Not allowed once the draw has happened
