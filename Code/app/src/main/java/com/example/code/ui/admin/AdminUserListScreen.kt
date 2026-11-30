@@ -163,7 +163,7 @@ fun UserCard(item: UserListItem, onClick: () -> Unit, onDelete:() -> Unit) {
                 modifier = Modifier.size(60.dp).clip(CircleShape),
                 contentDescription = null,
             )
-            if (item.user.profileImageUrl == "") {
+            if (item.user.profileImageUrl != "") {
                 IconButton(
                     onClick = { users.updateUser(deviceId = item.user.deviceId, profileImageUrl = "", onDone = { logged_user_img = "" }) },
                     modifier = Modifier.align(Alignment.Center)
