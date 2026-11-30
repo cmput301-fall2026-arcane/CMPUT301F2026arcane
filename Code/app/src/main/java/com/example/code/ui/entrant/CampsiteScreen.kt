@@ -317,7 +317,7 @@ internal fun CampsiteDetailsCard(
     rating: Int = 0,
     reviews: @Composable () -> Unit = {}
 ) {
-    var imPath by remember { mutableStateOf(campsite.imagePath) }
+    var imPath = campsite.imagePath
 
     Column(
         modifier = Modifier

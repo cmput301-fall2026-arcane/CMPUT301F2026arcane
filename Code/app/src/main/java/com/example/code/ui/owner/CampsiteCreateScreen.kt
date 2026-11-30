@@ -23,10 +23,13 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextFieldDefaults
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -75,6 +78,7 @@ each field instead of saving
  *
  * @param nav the app's main nav controller, used for back and after saving
  */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun CampsiteCreateScreen(nav: NavController) {
     val repo = remember { CampsiteRepository() }
@@ -93,6 +97,8 @@ fun CampsiteCreateScreen(nav: NavController) {
     var errors by remember { mutableStateOf<List<CampsiteField>>(emptyList()) }
     var saving by remember { mutableStateOf(false) }
     var message by remember { mutableStateOf<String?>(null) }
+
+    var sheetState = rememberModalBottomSheetState ( skipPartiallyExpanded = false )
 
     fun save() {
         val lat = latitude.trim().toDoubleOrNull() ?: 0.0
@@ -148,7 +154,6 @@ fun CampsiteCreateScreen(nav: NavController) {
                             editImage = true
                         }
                 )
-                Button(onClick = {editImage = true}) {Text(".")}
 
                 Column(modifier = Modifier.padding(16.dp)) {
                     Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
@@ -268,20 +273,29 @@ fun CampsiteCreateScreen(nav: NavController) {
             }
         }
         if (editImage) {
-            ImageOptions(
-                imagePath,
-                { uri ->
-                    uploadCampsiteImg(uri, { downloadUrl ->
-                        imagePath = downloadUrl
-                    })
-                    editImage = false
-                },
-                {
-                    imagePath = ""
-                    editImage = false
-                },
-                { editImage = false }
-            )
+            ModalBottomSheet(
+                onDismissRequest = { editImage = false },
+                containerColor = col.BottomSheetBackground,
+                sheetState = sheetState,
+                modifier = Modifier
+                    .padding(horizontal = 10.dp)
+                    .padding(top = 120.dp)
+            ) {
+                ImageOptions(
+                    imagePath,
+                    { uri ->
+                        uploadCampsiteImg(uri, { downloadUrl ->
+                            imagePath = downloadUrl
+                        })
+                        editImage = false
+                    },
+                    {
+                        imagePath = ""
+                        editImage = false
+                    },
+                    { editImage = false }
+                )
+            }
         }
     }
 }

@@ -33,6 +33,7 @@ import com.example.code.col
 import com.example.code.services.currentEntrant
 import com.example.code.rules.splitReservations
 import com.example.code.rules.todayUtcMillis
+import com.example.code.sites
 import com.example.code.ui.navigation.BottomNavBar
 import kotlin.coroutines.cancellation.CancellationException
 
@@ -116,8 +117,17 @@ private fun ReservationCard(reservation: Reservation, onClick: () -> Unit) {
     } else {
         reservation.campsiteName
     }
+    var imPath by remember(reservation.campsiteId) {
+        mutableStateOf("")
+    }
+    LaunchedEffect(reservation.campsiteId) {
+        sites.getCampsite(reservation.campsiteId) { campsite ->
+            imPath = campsite?.imagePath ?: ""
+        }
+    }
     CampsiteCard(
-        item = CampsiteListItem(Campsite(id = reservation.campsiteId, name = name)),
+
+        item = CampsiteListItem(Campsite(id = reservation.campsiteId, name = name, imagePath = imPath)),
         onClick = onClick
     )
 }
