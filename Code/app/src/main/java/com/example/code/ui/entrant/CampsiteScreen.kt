@@ -256,6 +256,9 @@ fun CampsiteScreen(mainNav: NavController, campsiteId: String) {
                     busy = true
                     repo.deleteCampsiteImage(campsiteId) { ok ->
                         message = if (ok) "Image deleted" else "Could not delete the image"
+                        if (ok) {
+                            campsite = campsite?.copy(imagePath = "")
+                        }
                         busy = false
                     }
                 }) { Text("Delete") }

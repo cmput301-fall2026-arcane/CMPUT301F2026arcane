@@ -43,6 +43,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
+import coil3.compose.AsyncImage
 import com.example.code.col
 import com.example.code.logged_in_device
 import com.example.code.logged_in_name
@@ -63,6 +64,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.IOException
+import kotlin.collections.emptySet
 import kotlin.coroutines.cancellation.CancellationException
 
 /* US 01.06.01 As an entrant, I want to view a list of my active reservations
@@ -268,11 +270,10 @@ private fun ReservationDetailsCard(
                 fontSize = 22.sp,
                 modifier = Modifier.padding(16.dp)
             )
-            Image(
-                painter = campsiteImage(campsite ?: Campsite(
-                    name = reservation.campsiteName
-                )
-                ),
+            AsyncImage(
+                model = campsite?.imagePath,
+                placeholder = campsiteImage(campsite ?: Campsite(name = reservation.campsiteName)),
+                error = campsiteImage(campsite ?: Campsite(name = reservation.campsiteName)),
                 contentDescription = null,
                 contentScale = ContentScale.Crop,
                 modifier = Modifier.fillMaxWidth().height(160.dp)

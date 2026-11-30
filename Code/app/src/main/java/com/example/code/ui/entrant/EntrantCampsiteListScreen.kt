@@ -53,6 +53,7 @@ import com.example.code.rules.CampsiteFilters
 import com.example.code.rules.filterCampsites
 import com.example.code.rules.filterSummary
 import androidx.compose.runtime.LaunchedEffect
+import coil3.compose.AsyncImage
 import com.example.code.services.CampsiteReviews
 import com.example.code.services.RatingSummary
 import kotlin.coroutines.cancellation.CancellationException
@@ -237,8 +238,10 @@ fun CampsiteCard(item: CampsiteListItem, onClick: () -> Unit) {
             StarRating(item.rating)
         }
         Box(modifier = Modifier.weight(0.9f).fillMaxHeight()) {
-            Image(
-                painter = painterResource(R.drawable.backgroundimg),
+            AsyncImage(
+                model = item.campsite.imagePath,
+                placeholder = painterResource(R.drawable.backgroundimg),
+                error = painterResource(R.drawable.backgroundimg),
                 contentDescription = null,
                 contentScale = ContentScale.Crop,
                 modifier = Modifier.fillMaxSize()
