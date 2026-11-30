@@ -2,9 +2,15 @@ package com.example.code.model
 
 import com.google.firebase.firestore.DocumentId
 
-/**
- * The type of notification
- */
+/*
+A Model class for different types of notifications. All notifications in this class have the same data
+shape and are stored in Firestore in "notifcations".
+
+Role: Model
+
+Current Issues:
+*/
+
 enum class NotificationType {
     LOTTERY_WON,
     LOTTERY_LOST,

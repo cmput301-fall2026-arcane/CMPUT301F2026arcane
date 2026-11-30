@@ -1,13 +1,16 @@
-/*
- * Review.kt
- *
- * This is a model class for campsite reviews where every review shares thew same data shape. The campsite
- * screen will show the rating. CampsiteReviews will build it and the ReviewRepository will save it and store it
- * from Firebase "reviews"
- */
 package com.example.code.model
 
 import com.google.firebase.firestore.DocumentId
+
+/*
+ This is a model class for campsite reviews where every review shares thew same data shape. The campsite
+ screen will show the rating. CampsiteReviews will build it and the ReviewRepository will save it and store it
+ from Firebase "reviews".
+
+ Role: Model
+
+ Current Issues:
+ */
 
 /**
  * A rating and review an entrant left for a campsite
