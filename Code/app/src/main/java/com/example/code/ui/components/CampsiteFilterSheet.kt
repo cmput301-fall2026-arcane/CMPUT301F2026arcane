@@ -14,6 +14,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerColors
 import androidx.compose.material3.DatePickerDefaults
 import androidx.compose.material3.DatePickerDialog
@@ -25,6 +26,7 @@ import androidx.compose.material3.SelectableDates
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TextFieldDefaults
+import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.material3.rememberDateRangePickerState
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
@@ -320,6 +322,54 @@ fun CampsiteCalendarView(
             },
             showModeToggle = false,
             modifier = modifier
+        )
+    }
+}
+
+/**
+ * Pop up calendar for picking one day, styled like the range picker. Past days can't be picked
+ *
+ * @param day the currently picked day as UTC midnight millis, or null
+ * @param title text shown above the calendar
+ * @param onConfirm called with the picked day when OK is tapped
+ * @param onDismiss called when the dialog is closed without picking
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun CampsiteDayDialog(
+    day: Long?,
+    title: String,
+    onConfirm: (Long) -> Unit,
+    onDismiss: () -> Unit
+) {
+    val today = remember { todayUtcMillis() }
+    val state = rememberDatePickerState(
+        initialSelectedDateMillis = day,
+        selectableDates = object : SelectableDates {
+            override fun isSelectableDate(utcTimeMillis: Long): Boolean = utcTimeMillis >= today
+        }
+    )
+    val colors = campsiteCalendarColors()
+    DatePickerDialog(
+        onDismissRequest = onDismiss,
+        colors = colors,
+        confirmButton = {
+            TextButton(
+                onClick = { state.selectedDateMillis?.let(onConfirm) },
+                enabled = state.selectedDateMillis != null
+            ) {
+                Text("OK", color = col.CardText)
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) { Text("Cancel", color = col.CardText) }
+        }
+    ) {
+        DatePicker(
+            state = state,
+            colors = colors,
+            title = { Text(title, modifier = Modifier.padding(start = 24.dp, top = 16.dp)) },
+            showModeToggle = false
         )
     }
 }

@@ -1,6 +1,7 @@
 package com.example.code.services
 
 import com.example.code.model.Lottery
+import com.example.code.model.LotteryRequest
 import com.example.code.model.LotteryResult
 import com.example.code.model.Notification
 import com.example.code.model.NotificationType
@@ -8,6 +9,7 @@ import com.example.code.model.Reservation
 import com.example.code.model.WaitlistEntry
 import com.example.code.rules.formatDateRange
 import com.example.code.rules.ownerCancellationMessage
+import com.example.code.rules.lotteryRequestMessage
 import com.example.code.rules.lotteryWonMessage
 import com.example.code.rules.resultId
 import com.google.firebase.firestore.DocumentChange
@@ -77,6 +79,7 @@ class NotificationService(
         campsiteId: String = "",
         lotteryId: String = "",
         reservationId: String = "",
+        requestId: String = "",
     ): Int {
         val ids = recipientIds.filter{ it.isNotEmpty() }.distinct()
         if (ids.isEmpty()) return 0
@@ -101,6 +104,7 @@ class NotificationService(
                         campsiteId = campsiteId,
                         lotteryId = lotteryId,
                         reservationId = reservationId,
+                        requestId = requestId,
                         suppressed = recipientId in optedOut,
                     )
                 )
@@ -170,6 +174,59 @@ class NotificationService(
         return runCatching {
             db.collection("campsites").document(campsiteId).get().await().getString("name")
         }.getOrNull() ?: ""
+    }
+
+    /**
+     * Asks each other owner in a shared lottery request to accept or decline. Each one is told
+     * which of their own campsites it would include
+     *
+     * @param request the saved request
+     * @return how many owners were notified
+     */
+    suspend fun sendLotteryRequest(request: LotteryRequest): Int {
+        var sent = 0
+        for (ownerId in request.ownersToAsk) {
+            sent += send(
+                senderId = request.requesterId,
+                senderName = request.requesterName,
+                recipientIds = listOf(ownerId),
+                type = NotificationType.LOTTERY_REQUEST,
+                title = "Shared lottery request",
+                content = lotteryRequestMessage(request, ownerId),
+                campsiteId = request.campsites.firstOrNull { request.campsiteOwners[it] == ownerId } ?: "",
+                requestId = request.id,
+            )
+        }
+        return sent
+    }
+
+    /**
+     * Tells owners in a shared lottery request that someone answered it
+     *
+     * @param request the request after the answer
+     * @param senderId the owner who answered
+     * @param senderName their name
+     * @param recipientIds who to tell
+     * @param content what happened
+     * @return how many were notified
+     */
+    suspend fun sendLotteryRequestUpdate(
+        request: LotteryRequest,
+        senderId: String,
+        senderName: String,
+        recipientIds: List<String>,
+        content: String
+    ): Int {
+        return send(
+            senderId = senderId,
+            senderName = senderName,
+            recipientIds = recipientIds,
+            type = NotificationType.LOTTERY_REQUEST_UPDATE,
+            title = "Shared lottery update",
+            content = content,
+            lotteryId = request.lotteryId,
+            requestId = request.id,
+        )
     }
 
     /**

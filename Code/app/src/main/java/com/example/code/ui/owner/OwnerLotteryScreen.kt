@@ -30,9 +30,13 @@ import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
 import com.example.code.col
 import com.example.code.model.Lottery
+import com.example.code.model.LotteryRequest
 import com.example.code.model.LotteryResult
 import com.example.code.repositories.LotteryRepository
+import com.example.code.rules.bookingDeadline
 import com.example.code.rules.canEditLottery
+import com.example.code.rules.deadlineDayAndTime
+import com.example.code.rules.validateBookingDeadline
 import com.example.code.rules.canStartLottery
 import com.example.code.repositories.CampsiteRepository
 import com.example.code.services.loadCampsiteNow
@@ -41,6 +45,7 @@ import com.example.code.rules.lotteryStatus
 import com.example.code.services.CampsiteWaitlist
 import com.example.code.services.DrawOutcome
 import com.example.code.services.LotteryDraw
+import com.example.code.services.LotteryRequestService
 import com.example.code.services.LotteryService
 import com.example.code.ui.navigation.BottomNavBar
 import kotlinx.coroutines.launch
@@ -82,6 +87,16 @@ fun OwnerLotteryScreen(nav: NavController, campsiteId: String) {
     var busy by remember { mutableStateOf(false) }
     var message by remember { mutableStateOf<String?>(null) }
     var showStopConfirm by remember { mutableStateOf(false) }
+    // the booking deadline being picked after the draw, null when the dialog is closed
+    var deadlineEdit by remember { mutableStateOf<Pair<Long?, Int?>?>(null) }
+    // a shared lottery request with this campsite that's still waiting on other owners
+    var pendingRequest by remember { mutableStateOf<LotteryRequest?>(null) }
+
+    LaunchedEffect(campsiteId, refreshKey) {
+        pendingRequest = runCatching {
+            LotteryRequestService().pending().firstOrNull { campsiteId in it.campsites }
+        }.getOrNull()
+    }
 
     LaunchedEffect(campsiteId, refreshKey) {
         loading = true
@@ -165,6 +180,14 @@ fun OwnerLotteryScreen(nav: NavController, campsiteId: String) {
                                 onClick = { nav.navigate("ownerEditLottery/${lottery.id}") },
                                 modifier = Modifier.fillMaxWidth()
                             )
+                        } else {
+                            // registration is over, but the winners' booking deadline can still move
+                            OwnerButton(
+                                label = "Change booking deadline",
+                                onClick = { deadlineEdit = deadlineDayAndTime(lottery.bookingCloseDate) },
+                                enabled = !busy,
+                                modifier = Modifier.fillMaxWidth()
+                            )
                         }
                         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                             OwnerButton(
@@ -184,10 +207,22 @@ fun OwnerLotteryScreen(nav: NavController, campsiteId: String) {
                         Spacer(Modifier.height(24.dp))
                     }
 
-                    if (canStartLottery(lottery, drawn)) {
+                    pendingRequest?.let { request ->
+                        CardLine(
+                            "A shared lottery with this campsite is waiting on " +
+                                    "${request.ownersToAsk.size - request.accepted.size} other owner(s) to accept"
+                        )
+                        OwnerButton(
+                            label = "View request",
+                            onClick = { nav.navigate("lotteryRequest/${request.id}") },
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                        Spacer(Modifier.height(12.dp))
+                    }
+                    if (canStartLottery(lottery, drawn) && pendingRequest == null) {
                         CardLine(
                             if (lottery == null) "This campsite isn't in a lottery yet."
-                            else "This lottery is finished."
+                            else "This lottery's winners have been drawn."
                         )
                         Text(
                             "To start a lottery, go to Your Campsites and tap + Lottery",
@@ -198,6 +233,54 @@ fun OwnerLotteryScreen(nav: NavController, campsiteId: String) {
             }
         }
         BottomNavBar("campOwnerHome", nav)
+    }
+
+    deadlineEdit?.let { (day, time) ->
+        val lottery = latest
+        AlertDialog(
+            onDismissRequest = { deadlineEdit = null },
+            title = { Text("Booking deadline") },
+            text = {
+                OwnerCard {
+                    BookingDeadlinePicker(
+                        day = day,
+                        time = time,
+                        enabled = true,
+                        onChange = { newDay, newTime -> deadlineEdit = newDay to newTime }
+                    )
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    if (lottery == null) return@TextButton
+                    val now = System.currentTimeMillis()
+                    val deadline = bookingDeadline(day, time)
+                    val problem = validateBookingDeadline(lottery.closeDate, deadline, now)
+                    deadlineEdit = null
+                    if (problem != null) {
+                        message = problem
+                        return@TextButton
+                    }
+                    scope.launch {
+                        busy = true
+                        message = try {
+                            service.updateBookingDeadline(lottery.id, deadline)
+                            if (deadline == 0L) "Booking no longer has a deadline"
+                            else "Booking now closes ${dayTimeText(deadline)}"
+                        } catch (e: CancellationException) {
+                            throw e
+                        } catch (e: Exception) {
+                            e.message ?: "Could not change the deadline"
+                        }
+                        busy = false
+                        refreshKey++
+                    }
+                }) { Text("Save") }
+            },
+            dismissButton = {
+                TextButton(onClick = { deadlineEdit = null }) { Text("Cancel") }
+            }
+        )
     }
 
     if (showStopConfirm) {
@@ -242,13 +325,13 @@ private fun LotterySummaryCard(
         Spacer(Modifier.height(8.dp))
         CardLine("Campsites: " + lottery.campsites.joinToString { campsiteNames[it] ?: "..." })
         CardLine("Registration: ${dayTimeText(lottery.openDate)} – ${dayTimeText(lottery.closeDate)}")
-        CardLine(
-            if (lottery.bookingOpenDate > 0L) {
-                "Booking: ${dayTimeText(lottery.bookingOpenDate)} – ${dayTimeText(lottery.bookingCloseDate)}"
-            } else {
-                "Booking: winners can reserve as soon as they're drawn"
-            }
-        )
+        // lotteries made before booking opened at the draw can still have their own open time
+        val bookingOpens =
+            if (lottery.bookingOpenDate > 0L) dayTimeText(lottery.bookingOpenDate) else "when winners are drawn"
+        val bookingCloses =
+            if (lottery.bookingCloseDate > 0L) dayTimeText(lottery.bookingCloseDate) else "no deadline"
+        CardLine("Booking opens: $bookingOpens")
+        CardLine("Booking closes: $bookingCloses")
         if (lottery.stayStartDate > 0L) {
             CardLine("Stay: ${rangeText(lottery.stayStartDate, lottery.stayEndDate)}")
         }

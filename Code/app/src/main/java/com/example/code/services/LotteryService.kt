@@ -89,12 +89,24 @@ class LotteryService(
                 "capacity" to lottery.capacity,
                 "openDate" to lottery.openDate,
                 "closeDate" to lottery.closeDate,
+                // booking now opens at the draw, so older lotteries lose their own open time
                 "bookingOpenDate" to lottery.bookingOpenDate,
                 "bookingCloseDate" to lottery.bookingCloseDate,
                 "stayStartDate" to lottery.stayStartDate,
                 "stayEndDate" to lottery.stayEndDate
             )
         ).await()
+    }
+
+    /**
+     * Moves when booking closes, which the owner can do after the draw to give winners more or
+     * less time. Should already have passed validateBookingDeadline
+     *
+     * @param lotteryId id of the lottery
+     * @param deadline the new deadline, 0 for no deadline
+     */
+    suspend fun updateBookingDeadline(lotteryId: String, deadline: Long) {
+        lotteriesRef.document(lotteryId).update("bookingCloseDate", deadline).await()
     }
 
     /**

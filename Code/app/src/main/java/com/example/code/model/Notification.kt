@@ -10,7 +10,11 @@ enum class NotificationType {
     LOTTERY_LOST,
     RESERVATION_CONFIRMED,
     RESERVATION_CANCELLED,
-    MESSAGE
+    MESSAGE,
+    /** another owner wants to include the recipient's campsite in a shared lottery */
+    LOTTERY_REQUEST,
+    /** someone answered a shared lottery request the recipient is part of */
+    LOTTERY_REQUEST_UPDATE
 }
 
 /**
@@ -26,6 +30,7 @@ enum class NotificationType {
  * @property campsiteId id of the campsite the notification is for
  * @property lotteryId id of the lottery the notification is for
  * @property reservationId id of the reservation the notification is for
+ * @property requestId id of the shared lottery request the notification is for
  * @property batchId shared by every notification from the same send
  * @property suppressed true if the recipient had opted out, so they get no system notification
  * @property alerted true once the recipient's device has handled its system notification
@@ -44,6 +49,7 @@ data class Notification(
     val campsiteId: String = "",
     val lotteryId: String = "",
     val reservationId: String = "",
+    val requestId: String = "",
     val suppressed: Boolean = false,
     val alerted: Boolean = false,
     val read: Boolean = false,

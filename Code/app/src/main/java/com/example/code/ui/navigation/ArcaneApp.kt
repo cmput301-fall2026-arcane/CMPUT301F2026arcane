@@ -33,6 +33,7 @@ import com.example.code.ui.entrant.MyLotteriesScreen
 import com.example.code.ui.owner.OwnerHomeScreen
 import com.example.code.ui.owner.OwnerLotteryScreen
 import com.example.code.ui.owner.OwnerLotteryFormScreen
+import com.example.code.ui.owner.LotteryRequestScreen
 import com.example.code.ui.owner.OwnerToolsScreen
 import com.example.code.ui.owner.OwnerWaitlistScreen
 import com.example.code.ui.profile.ProfileScreen
@@ -125,6 +126,9 @@ fun ArcaneApp() {
         }
         composable("ownerCreateCampsite") { CampsiteCreateScreen(mainNavCon) }
         composable("ownerCreateLottery") { OwnerLotteryFormScreen(mainNavCon) }
+        composable("lotteryRequest/{requestId}") { entry ->
+            LotteryRequestScreen(mainNavCon, entry.arguments?.getString("requestId") ?: "")
+        }
         composable("ownerEditLottery/{lotteryId}") { entry ->
             OwnerLotteryFormScreen(mainNavCon, entry.arguments?.getString("lotteryId") ?: "")
         }

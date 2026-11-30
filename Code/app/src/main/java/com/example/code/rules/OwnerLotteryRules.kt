@@ -75,22 +75,21 @@ fun localDayTime(utcDay: Long, minuteOfDay: Int, zone: TimeZone = TimeZone.getDe
  * Checks the new lottery form and builds the lottery to save
  *
  * Registration opens at the start of its first day, or right away if that is today, and closes at
- * the very end of its last day. The booking period is optional: without one, winners can reserve
- * as soon as they are drawn and the offer never expires. Any of the four boundaries can be given
- * an exact time of day instead, which replaces the start or end of that day
+ * the very end of its last day. Booking opens for the winners as soon as they are drawn, so the
+ * owner only picks when it closes. The deadline is optional: without one the offer never expires.
+ * Registration's start and end and the deadline can be given an exact time of day instead, which
+ * replaces the start or end of that day
  *
  * @param campsiteIds ids of the campsites in the lottery. Every one shares the same dates
  * @param numWinners how many winners to draw, as typed
  * @param capacity most entrants allowed on the waitlist as typed, blank for no limit
  * @param registrationStart first day of registration from the date picker, or null
  * @param registrationEnd last day of registration from the date picker, or null
- * @param bookingStart first day winners can reserve from the date picker, or null
- * @param bookingEnd last day winners can reserve from the date picker, or null
+ * @param bookingEnd last day winners can reserve from the date picker, or null for no deadline
  * @param now the current time
  * @param zone the device's time zone, replaceable in tests
  * @param registrationStartTime minutes since midnight registration opens, or null for start of day
  * @param registrationEndTime minutes since midnight registration closes, or null for end of day
- * @param bookingStartTime minutes since midnight booking opens, or null for start of day
  * @param bookingEndTime minutes since midnight booking closes, or null for end of day
  * @param stayStart first night of the stay the winners get, from the date picker, or null
  * @param stayEnd last night of the stay the winners get, from the date picker, or null
@@ -102,13 +101,11 @@ fun newLottery(
     capacity: String,
     registrationStart: Long?,
     registrationEnd: Long?,
-    bookingStart: Long?,
     bookingEnd: Long?,
     now: Long,
     zone: TimeZone = TimeZone.getDefault(),
     registrationStartTime: Int? = null,
     registrationEndTime: Int? = null,
-    bookingStartTime: Int? = null,
     bookingEndTime: Int? = null,
     stayStart: Long? = null,
     stayEnd: Long? = null
@@ -143,23 +140,11 @@ fun newLottery(
         else localNextDayStart(registrationEnd, zone) - 1
     validateRegistrationPeriod(opensAt, closesAt, now)?.let { return NewLotteryCheck.Problem(it) }
 
-    var bookingOpensAt = 0L
-    var bookingClosesAt = 0L
-    if (bookingStart != null || bookingEnd != null) {
-        if (bookingStart == null || bookingEnd == null) {
-            return NewLotteryCheck.Problem("Pick both booking dates, or neither")
-        }
-        bookingOpensAt =
-            if (bookingStartTime != null) localDayTime(bookingStart, bookingStartTime, zone)
-            else localDayStart(bookingStart, zone)
-        bookingClosesAt =
-            if (bookingEndTime != null) localDayTime(bookingEnd, bookingEndTime, zone)
-            else localNextDayStart(bookingEnd, zone)
-        validateBookingPeriod(closesAt, bookingOpensAt, bookingClosesAt)
-            ?.let { return NewLotteryCheck.Problem(it) }
-    }
+    // booking opens when the winners are drawn, so only its deadline is picked
+    val bookingClosesAt = bookingDeadline(bookingEnd, bookingEndTime, zone)
+    validateBookingDeadline(closesAt, bookingClosesAt, now)?.let { return NewLotteryCheck.Problem(it) }
 
-    validateStayDates(registrationEnd, bookingStart, stayStart, stayEnd)
+    validateStayDates(registrationEnd, stayStart, stayEnd)
         ?.let { return NewLotteryCheck.Problem(it) }
 
     return NewLotteryCheck.Ok(
@@ -168,7 +153,7 @@ fun newLottery(
             numWinners = winners,
             openDate = opensAt,
             closeDate = closesAt,
-            bookingOpenDate = bookingOpensAt,
+            bookingOpenDate = 0L,
             bookingCloseDate = bookingClosesAt,
             capacity = limit,
             stayStartDate = stayStart ?: 0L,
@@ -178,22 +163,52 @@ fun newLottery(
 }
 
 /**
+ * The moment booking closes for a picked deadline day and time
+ *
+ * @param day the last day winners can reserve from the date picker, or null for no deadline
+ * @param minuteOfDay minutes since midnight it closes, or null for the end of that day
+ * @param zone the device's time zone, replaceable in tests
+ * @return the deadline in millis, or 0 for no deadline
+ */
+fun bookingDeadline(day: Long?, minuteOfDay: Int?, zone: TimeZone = TimeZone.getDefault()): Long {
+    if (day == null) return 0L
+    return if (minuteOfDay != null) localDayTime(day, minuteOfDay, zone) else localNextDayStart(day, zone)
+}
+
+/**
+ * Checks a booking deadline, when the lottery is made and when the owner moves it after the draw.
+ * Booking opens when the winners are drawn, which is when registration closes, so the deadline has
+ * to come after that
+ *
+ * @param closesAt the time registration closes
+ * @param deadline the new deadline, 0 for no deadline
+ * @param now the current time
+ * @return null if the deadline is fine, otherwise what is wrong
+ */
+fun validateBookingDeadline(closesAt: Long, deadline: Long, now: Long): String? {
+    return when {
+        deadline == 0L -> null
+        deadline <= closesAt -> "Booking must close after registration closes"
+        deadline <= now -> "The booking deadline has to be in the future"
+        else -> null
+    }
+}
+
+/**
  * Checks the stay a lottery gives away, i.e. the nights the winners can reserve. All days are
  * picker days (UTC midnight millis)
  *
  * @param registrationEnd last day of registration
- * @param bookingStart first day winners can reserve, or null if there is no booking period
  * @param stayStart first night of the stay, or null if not picked
  * @param stayEnd last night of the stay, or null if not picked
  * @return null if the stay is valid, otherwise what is wrong
  */
-fun validateStayDates(registrationEnd: Long, bookingStart: Long?, stayStart: Long?, stayEnd: Long?): String? {
+fun validateStayDates(registrationEnd: Long, stayStart: Long?, stayEnd: Long?): String? {
     if (stayStart == null) return "Pick the stay dates the winners get"
     val last = stayEnd ?: stayStart
     return when {
         last < stayStart -> "The stay must end after it starts"
         stayStart <= registrationEnd -> "The stay must start after registration ends"
-        bookingStart != null && last < bookingStart -> "The stay can't end before booking opens"
         else -> null
     }
 }
@@ -255,9 +270,7 @@ data class LotteryForm(
     val registrationEnd: Long? = null,
     val registrationStartTime: Int? = null,
     val registrationEndTime: Int? = null,
-    val bookingStart: Long? = null,
     val bookingEnd: Long? = null,
-    val bookingStartTime: Int? = null,
     val bookingEndTime: Int? = null,
     val stayStart: Long? = null,
     val stayEnd: Long? = null
@@ -269,8 +282,8 @@ data class LotteryForm(
 fun LotteryForm.check(now: Long, zone: TimeZone = TimeZone.getDefault()): NewLotteryCheck {
     return newLottery(
         campsiteIds.toList(), numWinners, capacity,
-        registrationStart, registrationEnd, bookingStart, bookingEnd, now, zone,
-        registrationStartTime, registrationEndTime, bookingStartTime, bookingEndTime,
+        registrationStart, registrationEnd, bookingEnd, now, zone,
+        registrationStartTime, registrationEndTime, bookingEndTime,
         stayStart, stayEnd
     )
 }
@@ -298,6 +311,22 @@ fun minuteOfDay(millis: Long, zone: TimeZone = TimeZone.getDefault()): Int {
 }
 
 /**
+ * Splits a saved booking deadline back into the day and time the owner would pick. The reverse of
+ * bookingDeadline
+ *
+ * @param deadline the deadline in millis, 0 for none
+ * @param zone the device's time zone, replaceable in tests
+ * @return the picker day and minutes since midnight, null time meaning the end of that day, or
+ * two nulls for no deadline
+ */
+fun deadlineDayAndTime(deadline: Long, zone: TimeZone = TimeZone.getDefault()): Pair<Long?, Int?> {
+    if (deadline <= 0L) return null to null
+    // with no time picked the deadline is the next midnight, i.e. the end of the day before
+    return if (minuteOfDay(deadline, zone) == 0) (pickerDayOf(deadline, zone) - DAY_MILLIS) to null
+    else pickerDayOf(deadline, zone) to minuteOfDay(deadline, zone)
+}
+
+/**
  * Fills the form from a saved lottery so it can be edited. Checking the result with newLottery
  * gives back the same dates
  *
@@ -309,9 +338,7 @@ fun lotteryFormFrom(lottery: Lottery, zone: TimeZone = TimeZone.getDefault()): L
     // registration closes one millisecond before midnight when no time was picked
     val closesAtEndOfDay = minuteOfDay(lottery.closeDate + 1, zone) == 0 &&
             pickerDayOf(lottery.closeDate + 1, zone) != pickerDayOf(lottery.closeDate, zone)
-    val hasBooking = lottery.bookingOpenDate > 0L
-    // booking closes at the next midnight when no time was picked
-    val bookingEndsAtMidnight = hasBooking && minuteOfDay(lottery.bookingCloseDate, zone) == 0
+    val (bookingEnd, bookingEndTime) = deadlineDayAndTime(lottery.bookingCloseDate, zone)
     return LotteryForm(
         campsiteIds = lottery.campsites.toSet(),
         numWinners = lottery.numWinners.toString(),
@@ -320,14 +347,8 @@ fun lotteryFormFrom(lottery: Lottery, zone: TimeZone = TimeZone.getDefault()): L
         registrationStartTime = minuteOfDay(lottery.openDate, zone).takeIf { it != 0 },
         registrationEnd = pickerDayOf(lottery.closeDate, zone),
         registrationEndTime = if (closesAtEndOfDay) null else minuteOfDay(lottery.closeDate, zone),
-        bookingStart = if (hasBooking) pickerDayOf(lottery.bookingOpenDate, zone) else null,
-        bookingStartTime = if (hasBooking) minuteOfDay(lottery.bookingOpenDate, zone).takeIf { it != 0 } else null,
-        bookingEnd = when {
-            !hasBooking -> null
-            bookingEndsAtMidnight -> pickerDayOf(lottery.bookingCloseDate, zone) - DAY_MILLIS
-            else -> pickerDayOf(lottery.bookingCloseDate, zone)
-        },
-        bookingEndTime = if (!hasBooking || bookingEndsAtMidnight) null else minuteOfDay(lottery.bookingCloseDate, zone),
+        bookingEnd = bookingEnd,
+        bookingEndTime = bookingEndTime,
         stayStart = lottery.stayStartDate.takeIf { it > 0L },
         stayEnd = lottery.stayEndDate.takeIf { it > 0L }
     )

@@ -59,7 +59,7 @@ class MultiCampsiteLotteryTest {
     @Test
     fun blankAndRepeatedCampsitesAreDropped() {
         val lottery = ok(newLottery(listOf("x", "", "x", "y"), "1", "", pickerDay(2), pickerDay(4),
-            null, null, now, zone, stayStart = pickerDay(20), stayEnd = pickerDay(20)))
+            null, now, zone, stayStart = pickerDay(20), stayEnd = pickerDay(20)))
         assertEquals(listOf("x", "y"), lottery.campsites)
     }
 
@@ -126,7 +126,6 @@ class MultiCampsiteLotteryTest {
         val original = form().copy(
             registrationStartTime = 9 * 60 + 30,
             registrationEndTime = 17 * 60,
-            bookingStart = pickerDay(5),
             bookingEnd = pickerDay(8),
             bookingEndTime = 12 * 60
         )
@@ -136,7 +135,7 @@ class MultiCampsiteLotteryTest {
 
     @Test
     fun bookingWithoutTimesComesBackTheSame() {
-        val original = form().copy(bookingStart = pickerDay(5), bookingEnd = pickerDay(8))
+        val original = form().copy(bookingEnd = pickerDay(8))
         assertEquals(original, lotteryFormFrom(ok(original.check(now, zone)), zone))
     }
 

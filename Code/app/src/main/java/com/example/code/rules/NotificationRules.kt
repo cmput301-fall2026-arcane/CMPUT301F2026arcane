@@ -17,6 +17,8 @@ fun notificationTitle(type: NotificationType, name: String = ""): String = when 
     NotificationType.RESERVATION_CONFIRMED -> "Reservation confirmed"
     NotificationType.RESERVATION_CANCELLED -> "Reservation cancelled"
     NotificationType.MESSAGE -> "Message from ${name.ifEmpty { "Arcane user" }}"
+    NotificationType.LOTTERY_REQUEST -> "Shared lottery request"
+    NotificationType.LOTTERY_REQUEST_UPDATE -> "Shared lottery update"
 }
 
 /** One owner "send", made from the per-recipient documents that share a batchId */
