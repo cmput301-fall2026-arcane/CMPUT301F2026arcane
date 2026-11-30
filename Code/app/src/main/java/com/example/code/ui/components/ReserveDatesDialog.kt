@@ -12,10 +12,16 @@ import kotlin.coroutines.cancellation.CancellationException
 import com.example.code.repositories.ReservationRepository
 import com.example.code.rules.MAX_STAY_NIGHTS
 
-/* US 01.06.01 As an entrant, I want to view a list of my active reservations
+/*
+US 01.06.01 As an entrant, I want to view a list of my active reservations
 
 The date picker a lottery winner uses to choose their nights. Loads the nights already booked at
 the campsite first so they are greyed out
+
+Role: Reserve Dates Dialog
+
+Current Issues:
+- if booked nights fail to load, then the picker opens with nothing greyed out
 */
 
 /**

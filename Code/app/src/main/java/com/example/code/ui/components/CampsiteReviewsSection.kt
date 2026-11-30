@@ -39,18 +39,27 @@ import com.example.code.ui.entrant.StarRating
 import kotlinx.coroutines.launch
 import kotlin.coroutines.cancellation.CancellationException
 
-/* US 01.13.01 As an entrant, I want to give a rating for a campsite
+/*
+US 01.13.01 As an entrant, I want to give a rating for a campsite
 US 01.13.02 As an entrant, I want to post a review for a campsite
 
 The reviews card under the campsite details. The entrant taps a star to rate, types a review and
 posts it, and sees what everyone has written. Rating and review are saved separately through
 CampsiteReviews
 
-Reviews load once when the screen opens and after each save, there is no live updating
+Role: Campsite Reviews Section
+
+Current Issue:
+- Reviews load once when the screen opens and after each save, there is no live updating
 */
 
 /**
  * Shows the reviews of a campsite and lets the entrant rate it and write a review
+ *
+ * Loads the reviews when the first is shown and after every save. Entrant's text is put into the
+ * review box once. Tapping on a star saves the rating on its own and clicking the post button saves
+ * the text. Button and stars are disabled when the review is saving and if there is an error a
+ * message is shown.
  *
  * @param campsiteId Firestore doc id of the campsite being reviewed
  * @param onChanged called after a rating or review is saved so the stars at the top can reload
@@ -84,6 +93,12 @@ fun CampsiteReviewsSection(campsiteId: String, onChanged: () -> Unit) {
     val mine = reviews.firstOrNull { it.deviceId == logged_in_device }
     val myRating = mine?.rating ?: 0
 
+    /**
+     * runs a save and shows its message
+     *
+     * @param action the save to run
+     * @param savedMessage the message shown when [action] succeeds
+     */
     fun save(action: suspend () -> String?, savedMessage: String) {
         scope.launch {
             busy = true

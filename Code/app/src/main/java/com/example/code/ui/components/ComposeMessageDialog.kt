@@ -10,6 +10,27 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 
+/*
+A dialog for writing on message to a group of entrants. This stays disabled until something is typed
+and the dialog locks while a message is being sent.
+
+ Role: Compose Message Dialog
+
+ Current Issues:
+ - Dialog never closes itself after sending a message
+ */
+
+/**
+ * Dialog for writing a message to a group of entrants
+ *
+ * Show the number of entrants that will receive the message. The Send button is disabled when the
+ * text is blank or being sent (button reads "Sending...") until the caller closes the dialog. When
+ * the message is sending, cancel is disabled and you are not able to tap outside of the dialog.
+ *
+ * @param recipients how many entrants will receive the message
+ * @param onDismiss called when dialog is cancelled or closed
+ * @param onSend called with the trimmed message when Send is tapped
+ */
 @Composable
 fun ComposeMessageDialog(recipients: Int, onDismiss: () -> Unit, onSend: (String) -> Unit) {
     var text by remember { mutableStateOf("") }

@@ -41,7 +41,15 @@ import com.example.code.rules.CampsiteFilters
 import com.example.code.col
 import com.example.code.rules.todayUtcMillis
 import com.example.code.rules.validateStay
+/*
+A shared pop ups for the campsite screens. The filter sheet edits the location and guest filters,
+and the date range picks the first and last night of a stay.
 
+Role: Campsite Filter Components/Screen
+
+Current Issues:
+- none known
+ */
 private const val MAX_GUESTS = 50
 
 /**
@@ -130,6 +138,10 @@ fun CampsiteFilterSheet(
 
 /**
  * A round − or + button for the guests counter
+ *
+ * @param label symbol drawn for the button
+ * @param enabled false then greys out the button, ignoring taps
+ * @param onClick called when the button is tapped
  */
 @Composable
 private fun StepButton(label: String, enabled: Boolean, onClick: () -> Unit) {

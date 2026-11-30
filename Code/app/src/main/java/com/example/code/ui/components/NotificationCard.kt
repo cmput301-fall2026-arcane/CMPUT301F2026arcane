@@ -21,7 +21,30 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.code.col
+/*
+A card for one notification, shared by entrant notification list and admin log.
+The card will show the title, the body text if there is one and the time it was sent. Unread
+notifications will get labelled with a dot and have its title bolded.
 
+Role: Notification Card
+
+Current Issues:
+- none known
+ */
+
+/**
+ * Card showing one notification
+ *
+ * Shows the title, body, and time the notification was sent on the card. When it is not read yet
+ * ([unread] is true) a dot goes beside the text and the title is bolded. The card is only clickable
+ * if the card is given OnClick
+ *
+ * @param title notification heading
+ * @param body notification text, if nothing is inside it is empty
+ * @param time the time it was sent
+ * @param unread true, mark notifications as unread with a dot and bold title text
+ * @param onClick called when a card is clickable, null if not
+ */
 @Composable
 fun NotificationCard(
     title: String,
