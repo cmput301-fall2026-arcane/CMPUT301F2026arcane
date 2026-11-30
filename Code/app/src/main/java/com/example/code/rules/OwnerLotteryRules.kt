@@ -79,7 +79,7 @@ fun localDayTime(utcDay: Long, minuteOfDay: Int, zone: TimeZone = TimeZone.getDe
  * as soon as they are drawn and the offer never expires. Any of the four boundaries can be given
  * an exact time of day instead, which replaces the start or end of that day
  *
- * @param campsiteId id of the campsite the lottery is for
+ * @param campsiteIds ids of the campsites in the lottery. Every one shares the same dates
  * @param numWinners how many winners to draw, as typed
  * @param capacity most entrants allowed on the waitlist as typed, blank for no limit
  * @param registrationStart first day of registration from the date picker, or null
@@ -97,7 +97,7 @@ fun localDayTime(utcDay: Long, minuteOfDay: Int, zone: TimeZone = TimeZone.getDe
  * @return the lottery to save, or what is wrong with the form
  */
 fun newLottery(
-    campsiteId: String,
+    campsiteIds: List<String>,
     numWinners: String,
     capacity: String,
     registrationStart: Long?,
@@ -113,7 +113,8 @@ fun newLottery(
     stayStart: Long? = null,
     stayEnd: Long? = null
 ): NewLotteryCheck {
-    if (campsiteId.isEmpty()) return NewLotteryCheck.Problem("Missing campsite")
+    val campsites = campsiteIds.filter { it.isNotEmpty() }.distinct()
+    if (campsites.isEmpty()) return NewLotteryCheck.Problem("Pick at least one campsite")
 
     val winners = numWinners.trim().toIntOrNull()
     if (winners == null || winners < 1) {
@@ -163,7 +164,7 @@ fun newLottery(
 
     return NewLotteryCheck.Ok(
         Lottery(
-            campsites = listOf(campsiteId),
+            campsites = campsites,
             numWinners = winners,
             openDate = opensAt,
             closeDate = closesAt,
@@ -195,6 +196,162 @@ fun validateStayDates(registrationEnd: Long, bookingStart: Long?, stayStart: Lon
         bookingStart != null && last < bookingStart -> "The stay can't end before booking opens"
         else -> null
     }
+}
+
+/**
+ * Whether the owner can still edit a lottery. Editing stops once registration closes, after that
+ * the lottery can only be viewed or stopped and drawn
+ *
+ * @param lottery the lottery
+ * @param now the current time
+ * @return true if it can be edited
+ */
+fun canEditLottery(lottery: Lottery, now: Long): Boolean {
+    return !lottery.isDrawn && now < lottery.closeDate
+}
+
+/**
+ * Turns the form's checked lottery into the edit to save over the original. Keeps the original's
+ * id, and if registration has already opened keeps its open time too, since the form can only
+ * give "now" for a day that has started
+ *
+ * @param original the lottery being edited
+ * @param edited the lottery newLottery built from the form
+ * @param now the current time
+ * @return the lottery to save
+ */
+fun applyLotteryEdit(original: Lottery, edited: Lottery, now: Long): Lottery {
+    val opensAt = if (original.openDate <= now && edited.openDate <= now) original.openDate else edited.openDate
+    return edited.copy(id = original.id, openDate = opensAt)
+}
+
+/**
+ * Campsites that are already in a lottery that hasn't been drawn, so they can't be put in another
+ *
+ * @param lotteries the owner's lotteries
+ * @param editingId id of the lottery being edited, whose campsites stay available, or null
+ * @param drawnIds ids of lotteries known to be drawn even if the loaded copy doesn't say so yet
+ * @return ids of the campsites that can't be picked
+ */
+fun campsitesInRunningLotteries(
+    lotteries: List<Lottery>,
+    editingId: String? = null,
+    drawnIds: Set<String> = emptySet()
+): Set<String> {
+    return lotteries.filter { !it.isDrawn && it.id != editingId && it.id !in drawnIds }
+        .flatMap { it.campsites }
+        .toSet()
+}
+
+/**
+ * What the lottery form shows. Days are picker days (UTC midnight), times are minutes since
+ * midnight, and null means not picked or the start/end of the day
+ */
+data class LotteryForm(
+    val campsiteIds: Set<String> = emptySet(),
+    val numWinners: String = "1",
+    val capacity: String = "",
+    val registrationStart: Long? = null,
+    val registrationEnd: Long? = null,
+    val registrationStartTime: Int? = null,
+    val registrationEndTime: Int? = null,
+    val bookingStart: Long? = null,
+    val bookingEnd: Long? = null,
+    val bookingStartTime: Int? = null,
+    val bookingEndTime: Int? = null,
+    val stayStart: Long? = null,
+    val stayEnd: Long? = null
+)
+
+/**
+ * Checks a filled in form with newLottery
+ */
+fun LotteryForm.check(now: Long, zone: TimeZone = TimeZone.getDefault()): NewLotteryCheck {
+    return newLottery(
+        campsiteIds.toList(), numWinners, capacity,
+        registrationStart, registrationEnd, bookingStart, bookingEnd, now, zone,
+        registrationStartTime, registrationEndTime, bookingStartTime, bookingEndTime,
+        stayStart, stayEnd
+    )
+}
+
+/**
+ * The picker day (UTC midnight) of a moment's calendar day in the given zone. The reverse of
+ * localDayStart
+ */
+fun pickerDayOf(millis: Long, zone: TimeZone = TimeZone.getDefault()): Long {
+    val local = Calendar.getInstance(zone)
+    local.timeInMillis = millis
+    val utc = Calendar.getInstance(TimeZone.getTimeZone("UTC"))
+    utc.clear()
+    utc.set(local.get(Calendar.YEAR), local.get(Calendar.MONTH), local.get(Calendar.DAY_OF_MONTH))
+    return utc.timeInMillis
+}
+
+/**
+ * Minutes since local midnight of a moment, e.g. 2:30 PM is 870
+ */
+fun minuteOfDay(millis: Long, zone: TimeZone = TimeZone.getDefault()): Int {
+    val local = Calendar.getInstance(zone)
+    local.timeInMillis = millis
+    return local.get(Calendar.HOUR_OF_DAY) * 60 + local.get(Calendar.MINUTE)
+}
+
+/**
+ * Fills the form from a saved lottery so it can be edited. Checking the result with newLottery
+ * gives back the same dates
+ *
+ * @param lottery the saved lottery
+ * @param zone the device's time zone, replaceable in tests
+ * @return the form values
+ */
+fun lotteryFormFrom(lottery: Lottery, zone: TimeZone = TimeZone.getDefault()): LotteryForm {
+    // registration closes one millisecond before midnight when no time was picked
+    val closesAtEndOfDay = minuteOfDay(lottery.closeDate + 1, zone) == 0 &&
+            pickerDayOf(lottery.closeDate + 1, zone) != pickerDayOf(lottery.closeDate, zone)
+    val hasBooking = lottery.bookingOpenDate > 0L
+    // booking closes at the next midnight when no time was picked
+    val bookingEndsAtMidnight = hasBooking && minuteOfDay(lottery.bookingCloseDate, zone) == 0
+    return LotteryForm(
+        campsiteIds = lottery.campsites.toSet(),
+        numWinners = lottery.numWinners.toString(),
+        capacity = if (lottery.capacity > 0) lottery.capacity.toString() else "",
+        registrationStart = pickerDayOf(lottery.openDate, zone),
+        registrationStartTime = minuteOfDay(lottery.openDate, zone).takeIf { it != 0 },
+        registrationEnd = pickerDayOf(lottery.closeDate, zone),
+        registrationEndTime = if (closesAtEndOfDay) null else minuteOfDay(lottery.closeDate, zone),
+        bookingStart = if (hasBooking) pickerDayOf(lottery.bookingOpenDate, zone) else null,
+        bookingStartTime = if (hasBooking) minuteOfDay(lottery.bookingOpenDate, zone).takeIf { it != 0 } else null,
+        bookingEnd = when {
+            !hasBooking -> null
+            bookingEndsAtMidnight -> pickerDayOf(lottery.bookingCloseDate, zone) - DAY_MILLIS
+            else -> pickerDayOf(lottery.bookingCloseDate, zone)
+        },
+        bookingEndTime = if (!hasBooking || bookingEndsAtMidnight) null else minuteOfDay(lottery.bookingCloseDate, zone),
+        stayStart = lottery.stayStartDate.takeIf { it > 0L },
+        stayEnd = lottery.stayEndDate.takeIf { it > 0L }
+    )
+}
+
+/**
+ * Checks the stay is free at every campsite in the lottery, since all of them give away the same
+ * nights
+ *
+ * @param stayStart first night of the stay
+ * @param stayEnd last night of the stay
+ * @param bookedByCampsite each picked campsite's already booked nights
+ * @param names campsite names to use in the message
+ * @return null if every campsite is free, otherwise which campsite is booked
+ */
+fun stayClash(
+    stayStart: Long,
+    stayEnd: Long,
+    bookedByCampsite: Map<String, Set<Long>>,
+    names: Map<String, String> = emptyMap()
+): String? {
+    val clashing = bookedByCampsite.entries.firstOrNull { (_, booked) -> booked.any { it in stayStart..stayEnd } }
+        ?: return null
+    return "${names[clashing.key] ?: "A campsite"} is already booked on some of the stay nights"
 }
 
 /**

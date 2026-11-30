@@ -8,6 +8,7 @@ import com.example.code.model.Reservation
 import com.example.code.model.WaitlistEntry
 import com.example.code.rules.formatDateRange
 import com.example.code.rules.ownerCancellationMessage
+import com.example.code.rules.lotteryWonMessage
 import com.example.code.rules.resultId
 import com.google.firebase.firestore.DocumentChange
 import com.google.firebase.firestore.FirebaseFirestore
@@ -124,15 +125,22 @@ class NotificationService(
 
         val campsiteId = lottery.campsites.firstOrNull() ?: ""
         val (winners, losers) = pending.partition { it.won }
-        val sent = send(
-            senderId = SYSTEM_SENDER,
-            recipientIds = winners.map{ it.deviceId },
-            type = NotificationType.LOTTERY_WON,
-            title = "Lottery Results",
-            content = "You won the campsite lottery!",
-            campsiteId = campsiteId,
-            lotteryId = lottery.id,
-        ) + send(
+        // each winner is told the one campsite they can reserve at, and tapping the notification
+        // opens that campsite
+        var sentToWinners = 0
+        for ((wonId, group) in winners.groupBy { it.campsiteId.ifEmpty { campsiteId } }) {
+            val name = campsiteName(wonId)
+            sentToWinners += send(
+                senderId = SYSTEM_SENDER,
+                recipientIds = group.map { it.deviceId },
+                type = NotificationType.LOTTERY_WON,
+                title = "Lottery Results",
+                content = lotteryWonMessage(name),
+                campsiteId = wonId,
+                lotteryId = lottery.id,
+            )
+        }
+        val sent = sentToWinners + send(
             senderId = SYSTEM_SENDER,
             recipientIds = losers.map{ it.deviceId },
             type = NotificationType.LOTTERY_LOST,
@@ -152,6 +160,16 @@ class NotificationService(
         }
         batch.commit().await()
         return sent
+    }
+
+    /**
+     * Looks up a campsite's name for a notification, empty if it can't be found
+     */
+    private suspend fun campsiteName(campsiteId: String): String {
+        if (campsiteId.isEmpty()) return ""
+        return runCatching {
+            db.collection("campsites").document(campsiteId).get().await().getString("name")
+        }.getOrNull() ?: ""
     }
 
     /**

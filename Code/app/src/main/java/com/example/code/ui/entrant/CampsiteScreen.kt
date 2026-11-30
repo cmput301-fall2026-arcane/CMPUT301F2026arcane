@@ -156,6 +156,8 @@ fun CampsiteScreen(mainNav: NavController, campsiteId: String) {
             }
             EntrantLotteryStatus.JOINED -> showLeaveConfirm = true
             EntrantLotteryStatus.WON -> showReserveDates = true
+            EntrantLotteryStatus.WON_ELSEWHERE ->
+                state.wonCampsite?.let { mainNav.navigate("campsite/${it.id}") }
             EntrantLotteryStatus.RESERVED ->
                 state.reservation?.let { mainNav.navigate("reservation/${it.id}") }
             else -> {}
@@ -182,7 +184,12 @@ fun CampsiteScreen(mainNav: NavController, campsiteId: String) {
                     reviews = { CampsiteReviewsSection(campsiteId) { reviewKey++ } },
                     lotteryLabel = status?.let { lotteryButtonLabel(it) } ?: "LOADING...",
                     lotteryEnabled = status != null && canPressLotteryButton(status) && !busy,
-                    lotteryMessage = message ?: status?.let { lotteryStatusMessage(it, state.lottery) },
+                    lotteryMessage = message ?: status?.let {
+                        lotteryStatusMessage(it, state.lottery, state.wonCampsite?.name)
+                    },
+                    lotteryCampsites = state?.campsites
+                        ?.takeIf { it.size > 1 }
+                        ?.joinToString { it.name },
                     isAdmin = logged_user_type == Role.ADMIN,
                     onDeleteImage = {confirmDeleteImage = true},
                     onDeleteCampsite = {confirmDeleteCampsite = true},
@@ -299,6 +306,7 @@ fun CampsiteScreen(mainNav: NavController, campsiteId: String) {
  * @param lotteryMessage one line about the lottery shown above the buttons, or null
  * @param onBack called when the back button is tapped
  * @param onLotteryButton called when the lottery button is tapped
+ * @param lotteryCampsites names of every campsite in the lottery when there are several, or null
  * @param rating whole stars to draw, 0 if nobody has rated
  * @param reviews content drawn under the card, the reviews section, empty by default
  */
@@ -313,6 +321,7 @@ internal fun CampsiteDetailsCard(
     onDeleteCampsite: () -> Unit,
     onBack: () -> Unit,
     onLotteryButton: () -> Unit,
+    lotteryCampsites: String? = null,
     rating: Int = 0,
     reviews: @Composable () -> Unit = {}
 ) {
@@ -374,6 +383,16 @@ internal fun CampsiteDetailsCard(
                 )
                 Spacer(modifier = Modifier.height(20.dp))
 
+                if (lotteryCampsites != null) {
+                    Text(
+                        text = "This lottery includes: $lotteryCampsites. Winners are given one of them",
+                        color = col.CardText,
+                        fontSize = 13.sp,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    Spacer(modifier = Modifier.height(6.dp))
+                }
                 if (lotteryMessage != null) {
                     Text(
                         text = lotteryMessage,

@@ -4,6 +4,8 @@ package com.example.code.ui.owner
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -52,6 +54,14 @@ fun CampsiteOwnerListPage(nav: NavController) {
                     fontSize = 26.sp,
                     modifier = Modifier.weight(1f)
                 )
+                Button(
+                    onClick = { nav.navigate("ownerCreateLottery") },
+                    shape = RoundedCornerShape(12.dp),
+                    colors = ButtonDefaults.buttonColors(containerColor = col.HomeButton)
+                ) {
+                    Text("+ Lottery", color = col.HomeButtonText, fontWeight = FontWeight.Bold)
+                }
+                Spacer(Modifier.width(8.dp))
                 Button(
                     onClick = { nav.navigate("ownerCreateCampsite") },
                     shape = RoundedCornerShape(12.dp),

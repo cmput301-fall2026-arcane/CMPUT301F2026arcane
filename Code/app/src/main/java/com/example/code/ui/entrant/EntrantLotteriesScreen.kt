@@ -219,10 +219,24 @@ fun MyLotteriesScreen(nav: NavController) {
  * @param onOpen called when the name is tapped
  * @param onAction called when the button is tapped
  */
+/**
+ * The name on a lottery card: the campsite the entrant won or booked, otherwise every campsite in
+ * the lottery since they could be given any of them
+ */
+private fun myLotteryTitle(row: MyLotteryRow): String {
+    val decided = row.reservation != null ||
+            row.status == EntrantLotteryStatus.WON ||
+            row.status == EntrantLotteryStatus.BOOKING_NOT_OPEN ||
+            row.status == EntrantLotteryStatus.OFFER_EXPIRED
+    return if (decided || row.campsiteNames.size <= 1) row.campsite?.name ?: "Unknown campsite"
+    else row.campsiteNames.joinToString()
+}
+
 @Composable
 private fun MyLotteryCard(row: MyLotteryRow, onOpen: () -> Unit, onAction: () -> Unit) {
     val cardColor = when (row.status) {
-        EntrantLotteryStatus.WON, EntrantLotteryStatus.BOOKING_NOT_OPEN -> WinnerGreen
+        EntrantLotteryStatus.WON, EntrantLotteryStatus.WON_ELSEWHERE,
+        EntrantLotteryStatus.BOOKING_NOT_OPEN -> WinnerGreen
         EntrantLotteryStatus.JOINED -> col.CampsiteCardWaitlist
         else -> col.CampsiteCardOpen
     }
@@ -239,10 +253,10 @@ private fun MyLotteryCard(row: MyLotteryRow, onOpen: () -> Unit, onAction: () ->
         verticalAlignment = Alignment.CenterVertically
     ) {
         Text(
-            text = row.campsite?.name ?: "Unknown campsite",
+            text = myLotteryTitle(row),
             color = col.CardText,
             fontSize = 15.sp,
-            maxLines = 1,
+            maxLines = 2,
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.weight(1f)
         )

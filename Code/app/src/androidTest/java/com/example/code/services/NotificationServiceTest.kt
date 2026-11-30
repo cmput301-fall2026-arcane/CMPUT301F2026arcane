@@ -7,6 +7,7 @@ import com.example.code.OfflineFirestore.Companion.ENTRANT
 import com.example.code.OfflineFirestore.Companion.LOTTERY
 import com.example.code.OfflineFirestore.Companion.OWNER
 import com.example.code.OfflineFirestore.Companion.activeReservation
+import com.example.code.model.Campsite
 import com.example.code.model.Lottery
 import com.example.code.model.LotteryResult
 import com.example.code.model.Notification
@@ -14,6 +15,7 @@ import com.example.code.model.NotificationType
 import com.example.code.model.User
 import com.example.code.model.WaitlistEntry
 import com.example.code.rules.formatDateRange
+import com.example.code.rules.lotteryWonMessage
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -81,6 +83,19 @@ class NotificationServiceTest {
         assertEquals(SYSTEM_SENDER, n.senderId)
         assertEquals(CAMPSITE, n.campsiteId)
         assertEquals(LOTTERY, n.lotteryId)
+    }
+
+    // US 01.03.01: in a lottery with several campsites, the winner is sent to the one they were given
+    @Test
+    fun winnerIsSentToTheCampsiteTheyWereGiven() {
+        firestore.seed("campsites", "site2", Campsite(name = "Pine Hollow"))
+        val twoSites = lottery.copy(campsites = listOf(CAMPSITE, "site2"))
+        firestore.start {
+            service.sendLotteryResults(twoSites, listOf(result(won = true).copy(campsiteId = "site2")))
+        }
+        val n = firestore.sent(1).single()
+        assertEquals("site2", n.campsiteId)
+        assertEquals(lotteryWonMessage("Pine Hollow"), n.content)
     }
 
     // US 01.03.02

@@ -47,3 +47,15 @@ fun summarizeSent(sent: List<Notification>): List<SentSummary> =
             )
         }
         .sortedByDescending { it.timestamp }
+
+/**
+ * What a lottery winner is told. Lotteries can hold several campsites, so it names the one the
+ * winner was given to reserve at
+ *
+ * @param campsiteName name of that campsite, empty if it couldn't be loaded
+ * @return the notification text
+ */
+fun lotteryWonMessage(campsiteName: String): String {
+    return if (campsiteName.isBlank()) "You won the campsite lottery!"
+    else "You won the campsite lottery! Your stay is at $campsiteName. Tap to reserve your nights."
+}

@@ -41,11 +41,15 @@ fun currentEntrant(): User = User(deviceId = logged_in_device, name = logged_in_
  * @property lottery the lottery shown, or null if the campsite isn't in one
  * @property status the entrant's status in it
  * @property reservation the entrant's reservation from it, or null
+ * @property campsites every campsite in the lottery, so the entrant can see what they could win
+ * @property wonCampsite the campsite the entrant was given to reserve at, if they won
  */
 data class CampsiteLotteryState(
     val lottery: Lottery?,
     val status: EntrantLotteryStatus,
-    val reservation: Reservation?
+    val reservation: Reservation?,
+    val campsites: List<Campsite> = emptyList(),
+    val wonCampsite: Campsite? = null
 )
 
 /**
@@ -55,12 +59,14 @@ data class CampsiteLotteryState(
  * @property campsite the campsite to show for it, or null if it couldn't be loaded
  * @property status the entrant's status in it
  * @property reservation the entrant's reservation from it, or null
+ * @property campsiteNames names of every campsite in the lottery
  */
 data class MyLotteryRow(
     val lottery: Lottery,
     val campsite: Campsite?,
     val status: EntrantLotteryStatus,
-    val reservation: Reservation?
+    val reservation: Reservation?,
+    val campsiteNames: List<String> = emptyList()
 )
 
 /**
@@ -92,9 +98,13 @@ class EntrantLotteries(
         drawIfDue(lottery, now)
         val result = myResult(lottery.id, entrant.deviceId)
         val reservation = myReservation(lottery.id, entrant.deviceId)
-        val status =
-            entrantLotteryStatus(now, lottery, lottery.id in joinedIds, result, reservation)
-        return CampsiteLotteryState(lottery, status, reservation)
+        val status = entrantLotteryStatus(
+            now, lottery, lottery.id in joinedIds, result, reservation, campsiteId
+        )
+        val inLottery = lottery.campsites.mapNotNull { campsites.loadCampsiteNow(it) }
+        val wonId = result?.takeIf { it.won }?.campsiteId?.takeIf { it.isNotEmpty() }
+        val won = wonId?.let { id -> inLottery.find { it.id == id } ?: campsites.loadCampsiteNow(id) }
+        return CampsiteLotteryState(lottery, status, reservation, inLottery, won)
     }
 
     /**
@@ -115,13 +125,19 @@ class EntrantLotteries(
 
         return entered.map { lottery ->
             val reservation = myReservations[lottery.id]
-            // show the booked campsite if there is one, otherwise the lottery's first campsite
-            val campsiteId = reservation?.campsiteId ?: lottery.campsites.firstOrNull()
+            val result = results[lottery.id]
+            val inLottery = lottery.campsites.mapNotNull { campsites.loadCampsiteNow(it) }
+            // show the booked campsite, then the one they won, otherwise the lottery's first one
+            val campsiteId = reservation?.campsiteId
+                ?: result?.takeIf { it.won }?.campsiteId?.takeIf { it.isNotEmpty() }
+                ?: lottery.campsites.firstOrNull()
             MyLotteryRow(
                 lottery = lottery,
-                campsite = campsiteId?.let { campsites.loadCampsiteNow(it) },
-                status = entrantLotteryStatus(now, lottery, true, results[lottery.id], reservation),
-                reservation = reservation
+                campsite = inLottery.find { it.id == campsiteId }
+                    ?: campsiteId?.let { campsites.loadCampsiteNow(it) },
+                status = entrantLotteryStatus(now, lottery, true, result, reservation, campsiteId),
+                reservation = reservation,
+                campsiteNames = inLottery.map { it.name }
             )
         }.sortedBy { myLotteryOrder(it.status) }
     }
@@ -164,6 +180,11 @@ class EntrantLotteries(
         startDate: Long,
         endDate: Long
     ): Reservation {
+        // a winner can only book the campsite the draw gave them
+        val assigned = myResult(lottery.id, entrant.deviceId)?.campsiteId ?: ""
+        if (assigned.isNotEmpty() && assigned != campsite.id) {
+            throw IllegalStateException("Your stay from this lottery is at a different campsite")
+        }
         val reservation = reservations.reserve(entrant, lottery.id, campsite, startDate, endDate)
         // the booking is saved either way, so a failed notification doesn't fail it
         runCatching { notifications.sendReservationConfirmation(reservation) }
