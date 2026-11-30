@@ -148,6 +148,7 @@ fun CampsiteCreateScreen(nav: NavController) {
                             editImage = true
                         }
                 )
+                Button(onClick = {editImage = true}) {Text(".")}
 
                 Column(modifier = Modifier.padding(16.dp)) {
                     Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
