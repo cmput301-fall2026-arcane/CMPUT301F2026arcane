@@ -9,6 +9,7 @@ shape and are stored in Firestore in "notifcations".
 Role: Model
 
 Current Issues:
+- None known
 */
 
 enum class NotificationType {

@@ -19,6 +19,7 @@ they can be unit tested
 Role: Waitlist and Registration Rules
 
 Current Issue:
+- None known
 */
 
 /**

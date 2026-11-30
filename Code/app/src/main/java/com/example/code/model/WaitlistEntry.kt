@@ -12,6 +12,7 @@ CampsiteWaitList creates, reads, and deletes these entries.
 Role: Model
 
 Current Issues:
+- None known
 */
 
 /**

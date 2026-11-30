@@ -6,10 +6,14 @@ import com.example.code.rules.canRemoveProfiles
 import com.google.firebase.firestore.FirebaseFirestore
 import kotlinx.coroutines.tasks.await
 
-/* The admin actions on user profiles. It reads every profile in the "users" collection and
-deletes one once the admin has confirmed
+/*
+The admin actions on user profiles. Loads every profile, sorts it by name, and deletes them on once
+the admin has confirmed. Checks that the user is able to remove the profiles before deleting them.
 
-Profile image and waitlist removal are not built yet
+Role: Admin Service
+
+Current Issues:
+- Profile image and waitlist removal are not built yet
 */
 
 /**

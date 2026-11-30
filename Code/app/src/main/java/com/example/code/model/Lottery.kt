@@ -10,6 +10,7 @@ listed on the screen whether or no there is a lottery at that campsite.
 Role: Model
 
 Current Issues:
+- None known
 */
 
 /**

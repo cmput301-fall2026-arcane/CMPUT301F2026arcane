@@ -13,6 +13,7 @@ removes it or the campsite is removed.
 Role: Repository Pattern
 
 Current Issues:
+- None known
 */
 
 /**

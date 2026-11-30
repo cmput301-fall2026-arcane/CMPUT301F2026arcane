@@ -12,6 +12,7 @@ unit tested.
 Role: Permission Checker
 
 Current Issues:
+- None known
 */
 
 /**

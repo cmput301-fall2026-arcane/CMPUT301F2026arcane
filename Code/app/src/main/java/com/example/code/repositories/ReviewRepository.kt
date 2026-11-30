@@ -6,9 +6,15 @@ import com.example.code.rules.reviewId
 import com.google.firebase.firestore.FirebaseFirestore
 import kotlinx.coroutines.tasks.await
 
-/* Repository that reads and writes reviews in the Firestore "reviews" collection. There is one doc
+/*
+Repository that reads and writes reviews in the Firestore "reviews" collection. There is one doc
 per entrant per campsite holding the rating and the text. Nothing else touches Firebase for reviews
 besides this repository, the rules and CampsiteReviews decide what gets saved
+
+Role: Repository Pattern
+
+Current Issues:
+- None known
  */
 
 /**

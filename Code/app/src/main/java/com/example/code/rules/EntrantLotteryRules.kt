@@ -21,6 +21,7 @@ can be unit tested.
 Role: Permission Checker
 
 Current Issues:
+- None known
 */
 
 /** One day in millis. Dates from the date picker are UTC midnights, so nights are this far apart */

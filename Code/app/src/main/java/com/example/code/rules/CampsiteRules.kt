@@ -10,6 +10,7 @@ Firestore calls, allows for unit testing.
 Role: Permission Checker
 
 Current Issues:
+- None known
 */
 
 /**

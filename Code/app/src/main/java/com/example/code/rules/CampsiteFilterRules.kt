@@ -14,7 +14,7 @@ filters: location, guests, dates. No Firestore calls (allows for unit testing).
 Role: Permission Checker
 
 Current Issue:
-- no filter on dates
+- None known
 */
 
 /**

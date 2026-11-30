@@ -12,6 +12,7 @@ shows the lottery status in text. No calls to Firestore (allows unit testing).
 Role: Permission Checker
 
 Current Issues:
+- None known
 */
 
 /**

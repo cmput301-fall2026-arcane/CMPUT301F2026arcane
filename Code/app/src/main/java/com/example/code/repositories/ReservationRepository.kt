@@ -21,6 +21,7 @@ cancelled rather than deleted, so it still shows under past reservations
 Role: Repository Pattern
 
 Current Issues:
+- None known
 */
 
 private const val TAG = "ReservationRepository"

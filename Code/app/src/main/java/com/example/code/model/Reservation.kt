@@ -9,6 +9,7 @@ one reservation per lottery.
 Role: Model
 
 Current Issues:
+- None known
 */
 
 /**

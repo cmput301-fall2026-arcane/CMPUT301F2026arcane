@@ -11,6 +11,7 @@ something to be told about. Stored in the "results" collection in Firestore.
 Role: Model
 
 Current Issues:
+- None known
 */
 
 /**

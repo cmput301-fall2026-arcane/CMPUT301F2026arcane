@@ -20,6 +20,7 @@ results, and every lottery an entrant has entered.
 Role: Repository Pattern
 
 Current Issues:
+- None known
 */
 
 private const val TAG = "LotteryRepository"

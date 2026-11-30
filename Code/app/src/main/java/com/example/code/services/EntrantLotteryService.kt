@@ -20,13 +20,19 @@ import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlin.coroutines.resume
 import com.example.code.rules.canReserveNow
 
-/* US 01.01.06 As an entrant, I want to join an active lottery from the campsite details screen
+/*
+US 01.01.06 As an entrant, I want to join an active lottery from the campsite details screen
 US 01.02.01 As an entrant, I want to join the waiting list for a campsite lottery
 US 01.02.02 As an entrant, I want to leave the waiting list for a campsite lottery
 
 Puts the lottery pieces together for the entrant screens: finds the right lottery, runs the draw
 if it's due, works out the entrant's status, and enters, leaves or reserves. The Firestore work is
-done by LotteryRepository, ReservationRepository, CampsiteWaitlist and LotteryDraw
+done by LotteryRepository, ReservationRepository, CampsiteWaitlist and LotteryDraw.
+
+Role: Entrant Lottery Service
+
+Current Issues:
+- None known
 */
 
 /**
@@ -41,6 +47,7 @@ fun currentEntrant(): User = User(deviceId = logged_in_device, name = logged_in_
  * @property status the entrant's status in it
  * @property reservation the entrant's reservation from it, or null
  */
+
 data class CampsiteLotteryState(
     val lottery: Lottery?,
     val status: EntrantLotteryStatus,
@@ -127,6 +134,10 @@ class EntrantLotteries(
 
     /**
      * Enters the entrant into a lottery by adding them to its waitlist
+     *
+     * @param lottery the lottery to be entered
+     * @param entrant the signed in entrant
+     * @return the join result, whether it worked or not
      */
     suspend fun enter(lottery: Lottery, entrant: User): JoinResult =
         suspendCancellableCoroutine { cont ->
@@ -137,6 +148,10 @@ class EntrantLotteries(
 
     /**
      * Takes the entrant out of a lottery's waitlist. Not allowed once the draw has happened
+     *
+     * @param lottery the lottery to leave
+     * @param entrant signed in entrant
+     * @return the leave result, whether or no it worked to leave
      */
     suspend fun leave(lottery: Lottery, entrant: User): LeaveResult =
         suspendCancellableCoroutine { cont ->
@@ -148,6 +163,11 @@ class EntrantLotteries(
     /**
      * Books a campsite for a lottery winner and notifies them it is confirmed
      *
+     * @param entrant the winner making the reservation
+     * @param lottery the lottery that was won
+     * @param campsite campsite being booked
+     * @param startDate the start date, first night
+     * @param endDate the end date, last night
      * @return the saved reservation
      */
     suspend fun reserve(
@@ -163,6 +183,12 @@ class EntrantLotteries(
         return reservation
     }
 
+    /**
+     * Runs the draw for the lottery if it is due
+     *
+     * @param lottery the lottery to draw from
+     * @param now the current time
+     */
     private suspend fun drawIfDue(lottery: Lottery, now: Long) {
         if (isDrawDue(now, lottery.closeDate, lottery.isDrawn)) {
             // LotteryDraw checks again in Firestore, so two phones drawing at once is safe
@@ -170,11 +196,25 @@ class EntrantLotteries(
         }
     }
 
+    /**
+     * Loads the entrant's draw result
+     *
+     * @param lotteryId the lottery id
+     * @param deviceId the device id of entrant
+     * @return the lottery result
+     */
     private suspend fun myResult(lotteryId: String, deviceId: String): LotteryResult? {
         if (deviceId.isEmpty()) return null
         return runCatching { draw.getMyResult(lotteryId, deviceId) }.getOrNull()
     }
 
+    /**
+     * Loads entrant's reservation from lottery
+     *
+     * @param lotteryId the lottery id
+     * @param deviceId the device id of entrant
+     * @return the reservation
+     */
     private suspend fun myReservation(lotteryId: String, deviceId: String): Reservation? {
         if (deviceId.isEmpty()) return null
         return reservations.loadReservation(reservationId(lotteryId, deviceId))
@@ -198,6 +238,9 @@ suspend fun CampsiteRepository.loadCampsiteNow(id: String): Campsite? =
 
 /**
  * A message to show after trying to enter a lottery
+ *
+ * @param result the outcome of the join
+ * @return the string, the message to show to entrant
  */
 fun joinMessage(result: JoinResult): String {
     return when (result) {
@@ -212,6 +255,9 @@ fun joinMessage(result: JoinResult): String {
 
 /**
  * A message to show after trying to leave a lottery
+ *
+ * @param result outcome of the leave
+ * @return the string, the message to show entrant
  */
 fun leaveMessage(result: LeaveResult): String {
     return when (result) {

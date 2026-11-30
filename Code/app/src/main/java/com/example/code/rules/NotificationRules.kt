@@ -9,6 +9,7 @@ sent from one owner. No Firestore calls.
 Roles: Notification Helpers
 
 Current Issues:
+- None known
  */
 /***
  * Maps a notification type to a title

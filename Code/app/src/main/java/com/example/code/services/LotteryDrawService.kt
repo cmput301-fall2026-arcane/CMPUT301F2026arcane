@@ -9,22 +9,41 @@ import com.example.code.rules.resultId
 import com.google.firebase.firestore.FirebaseFirestore
 import kotlinx.coroutines.tasks.await
 
-/* US 02.05.01 As a campsite owner, I want the system to automatically draw winners after the
+/*
+US 02.05.01 As a campsite owner, I want the system to automatically draw winners after the
 registration period ends
 
 Runs the draw once the sign up period has closed. There is no server in this project, so this is
 called whenever a lottery is shown and does nothing until the draw is due. LotterySystem picks the
 winners, this writes a result for every entrant so they can all be told the outcome
+
+Role: Lottery Draw Service
+
+Current Issues:
+- none known
 */
 
 /**
  * The outcome of a draw
  */
 sealed class DrawOutcome {
+
+    /**
+     * Draw ran and the results were saved
+     *
+     * @property winners entrants who won
+     * @property entrants count of entrants that were in the draw
+     */
     data class Success(val winners: List<LotteryResult>, val entrants: Int) : DrawOutcome()
     object NoEntrants : DrawOutcome()
     object NotDue : DrawOutcome()
     object AlreadyDrawn : DrawOutcome()
+
+    /**
+     * draw was unable to run, failed
+     *
+     * @property message message of why it failed
+     */
     data class Failure(val message: String) : DrawOutcome()
 }
 

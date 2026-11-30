@@ -20,6 +20,7 @@ campsite because the stories do not ask for a past stay
 Role: Rating and Review Rules
 
 Current Issues:
+- None known
 */
 
 /** The fewest stars a rating can have */
