@@ -3,6 +3,7 @@ package com.example.code.services
 import com.example.code.model.Lottery
 import com.example.code.model.LotteryResult
 import com.example.code.model.WaitlistEntry
+import com.example.code.rules.assignCampsites
 import com.example.code.rules.buildResults
 import com.example.code.rules.isDrawDue
 import com.example.code.rules.resultId
@@ -73,7 +74,11 @@ class LotteryDraw (
 
             if (entries.isEmpty()) return DrawOutcome.NoEntrants
 
-            val results = buildResults(lottery.id, entries, winnerIds, now)
+            // use the saved campsites in case the lottery was edited after it was loaded
+            val campsiteIds = runCatching { document.toObject(Lottery::class.java)?.campsites }
+                .getOrNull()?.takeIf { it.isNotEmpty() } ?: lottery.campsites
+            val assigned = assignCampsites(winnerIds, campsiteIds)
+            val results = buildResults(lottery.id, entries, winnerIds, now, assigned)
             val batch = db.batch()
             for (result in results) {
                 batch.set(resultsRef.document(resultId(lottery.id, result.deviceId)), result)

@@ -76,6 +76,40 @@ class LotteryService(
     }
 
     /**
+     * Saves an owner's edits over a lottery. Only the settings on the lottery form change, so the
+     * waitlist, winners and draw time are kept
+     *
+     * @param lottery the edited lottery, with the id of the one to update
+     */
+    suspend fun updateLottery(lottery: Lottery) {
+        lotteriesRef.document(lottery.id).update(
+            mapOf(
+                "campsites" to lottery.campsites,
+                "numWinners" to lottery.numWinners,
+                "capacity" to lottery.capacity,
+                "openDate" to lottery.openDate,
+                "closeDate" to lottery.closeDate,
+                // booking now opens at the draw, so older lotteries lose their own open time
+                "bookingOpenDate" to lottery.bookingOpenDate,
+                "bookingCloseDate" to lottery.bookingCloseDate,
+                "stayStartDate" to lottery.stayStartDate,
+                "stayEndDate" to lottery.stayEndDate
+            )
+        ).await()
+    }
+
+    /**
+     * Moves when booking closes, which the owner can do after the draw to give winners more or
+     * less time. Should already have passed validateBookingDeadline
+     *
+     * @param lotteryId id of the lottery
+     * @param deadline the new deadline, 0 for no deadline
+     */
+    suspend fun updateBookingDeadline(lotteryId: String, deadline: Long) {
+        lotteriesRef.document(lotteryId).update("bookingCloseDate", deadline).await()
+    }
+
+    /**
      * Ends a lottery's registration now so its winners can be drawn straight away. Does nothing to
      * a lottery whose registration has already closed
      *

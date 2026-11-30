@@ -17,6 +17,8 @@ fun notificationTitle(type: NotificationType, name: String = ""): String = when 
     NotificationType.RESERVATION_CONFIRMED -> "Reservation confirmed"
     NotificationType.RESERVATION_CANCELLED -> "Reservation cancelled"
     NotificationType.MESSAGE -> "Message from ${name.ifEmpty { "Arcane user" }}"
+    NotificationType.LOTTERY_REQUEST -> "Shared lottery request"
+    NotificationType.LOTTERY_REQUEST_UPDATE -> "Shared lottery update"
 }
 
 /** One owner "send", made from the per-recipient documents that share a batchId */
@@ -47,3 +49,15 @@ fun summarizeSent(sent: List<Notification>): List<SentSummary> =
             )
         }
         .sortedByDescending { it.timestamp }
+
+/**
+ * What a lottery winner is told. Lotteries can hold several campsites, so it names the one the
+ * winner was given to reserve at
+ *
+ * @param campsiteName name of that campsite, empty if it couldn't be loaded
+ * @return the notification text
+ */
+fun lotteryWonMessage(campsiteName: String): String {
+    return if (campsiteName.isBlank()) "You won the campsite lottery!"
+    else "You won the campsite lottery! Your stay is at $campsiteName. Tap to reserve your nights."
+}

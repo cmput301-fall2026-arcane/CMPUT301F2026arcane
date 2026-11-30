@@ -23,6 +23,8 @@ Current Issues:
  * @property won bool true if the entrant was picked as the winner
  * @property drawnAt when the draw was run at, in epoch milliseconds
  * @property notified bool true once the entrant has received the result
+ * @property campsiteId for a winner, the one campsite in the lottery they can reserve at. Empty for
+ * losers and for results drawn before lotteries could hold several campsites
  */
 data class LotteryResult (
     val lotteryId: String = "",
@@ -30,5 +32,6 @@ data class LotteryResult (
     val name: String = "",
     val won: Boolean = false,
     val drawnAt: Long = 0L,
-    val notified: Boolean = false
+    val notified: Boolean = false,
+    val campsiteId: String = ""
 )

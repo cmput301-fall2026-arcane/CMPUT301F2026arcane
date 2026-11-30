@@ -52,6 +52,8 @@ fun NotificationScreen(navController: NavController) {
                 if (n.campsiteId.isNotEmpty()) navController.navigate("campsite/${n.campsiteId}")
             NotificationType.RESERVATION_CONFIRMED, NotificationType.RESERVATION_CANCELLED ->
                 if (n.reservationId.isNotEmpty()) navController.navigate("reservation/${n.reservationId}")
+            NotificationType.LOTTERY_REQUEST, NotificationType.LOTTERY_REQUEST_UPDATE ->
+                if (n.requestId.isNotEmpty()) navController.navigate("lotteryRequest/${n.requestId}")
             else -> {}
         }
     }

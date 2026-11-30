@@ -10,19 +10,11 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -33,32 +25,30 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
 import com.example.code.col
 import com.example.code.model.Lottery
+import com.example.code.model.LotteryRequest
 import com.example.code.model.LotteryResult
 import com.example.code.repositories.LotteryRepository
-import com.example.code.rules.NewLotteryCheck
+import com.example.code.rules.bookingDeadline
+import com.example.code.rules.canEditLottery
+import com.example.code.rules.deadlineDayAndTime
+import com.example.code.rules.validateBookingDeadline
 import com.example.code.rules.canStartLottery
+import com.example.code.repositories.CampsiteRepository
+import com.example.code.services.loadCampsiteNow
 import com.example.code.rules.canStopLottery
 import com.example.code.rules.lotteryStatus
-import com.example.code.rules.newLottery
 import com.example.code.services.CampsiteWaitlist
 import com.example.code.services.DrawOutcome
 import com.example.code.services.LotteryDraw
+import com.example.code.services.LotteryRequestService
 import com.example.code.services.LotteryService
-import com.example.code.ui.components.CampsiteDateRangeDialog
-import com.example.code.ui.components.TimeOfDayDialog
-import com.example.code.ui.components.timeOfDayText
 import com.example.code.ui.navigation.BottomNavBar
 import kotlinx.coroutines.launch
-import java.text.SimpleDateFormat
-import java.util.Date
-import java.util.Locale
-import java.util.TimeZone
 import kotlin.coroutines.cancellation.CancellationException
 
 /* US 02.02.01 As a campsite owner, I want to create a lottery for my campsite
@@ -66,9 +56,10 @@ US 02.04.04 As a campsite owner, I want to set a booking period
 US 02.05.01 As a campsite owner, I want the system to automatically draw winners after the
 registration period ends
 
-Lottery settings for one campsite. Shows the campsite's newest lottery and lets the owner stop it
-early, which closes registration and draws the winners straight away with LotteryDraw. Once the
-lottery has been drawn, or if there isn't one, the owner can start a new one
+Lottery settings for one campsite. Shows the lottery the campsite is in, with every campsite in it,
+and lets the owner edit the lottery as a whole while registration is open, or stop it early, which
+closes registration and draws the winners straight away with LotteryDraw. New lotteries are made
+from the campsite list with "+ Lottery", since one lottery can cover several campsites
 */
 
 /**
@@ -83,6 +74,7 @@ fun OwnerLotteryScreen(nav: NavController, campsiteId: String) {
     val service = remember { LotteryService() }
     val draw = remember { LotteryDraw() }
     val waitlist = remember { CampsiteWaitlist() }
+    val campsites = remember { CampsiteRepository() }
     val scope = rememberCoroutineScope()
 
     var refreshKey by remember { mutableStateOf(0) }   // bump to reload the lottery
@@ -91,9 +83,20 @@ fun OwnerLotteryScreen(nav: NavController, campsiteId: String) {
     var drawn by remember { mutableStateOf(false) }
     var entrants by remember { mutableStateOf(0) }
     var winners by remember { mutableStateOf<List<LotteryResult>>(emptyList()) }
+    var campsiteNames by remember { mutableStateOf<Map<String, String>>(emptyMap()) }
     var busy by remember { mutableStateOf(false) }
     var message by remember { mutableStateOf<String?>(null) }
     var showStopConfirm by remember { mutableStateOf(false) }
+    // the booking deadline being picked after the draw, null when the dialog is closed
+    var deadlineEdit by remember { mutableStateOf<Pair<Long?, Int?>?>(null) }
+    // a shared lottery request with this campsite that's still waiting on other owners
+    var pendingRequest by remember { mutableStateOf<LotteryRequest?>(null) }
+
+    LaunchedEffect(campsiteId, refreshKey) {
+        pendingRequest = runCatching {
+            LotteryRequestService().pending().firstOrNull { campsiteId in it.campsites }
+        }.getOrNull()
+    }
 
     LaunchedEffect(campsiteId, refreshKey) {
         loading = true
@@ -113,6 +116,9 @@ fun OwnerLotteryScreen(nav: NavController, campsiteId: String) {
                 }
                 entrants = waitlist.getEntriesForLottery(lottery.id).distinctBy { it.deviceId }.size
                 winners = if (drawn) draw.getWinners(lottery.id) else emptyList()
+                campsiteNames = lottery.campsites.associateWith { id ->
+                    campsites.loadCampsiteNow(id)?.name ?: "Unknown campsite"
+                }
             }
         } catch (e: CancellationException) {
             throw e
@@ -146,22 +152,6 @@ fun OwnerLotteryScreen(nav: NavController, campsiteId: String) {
         }
     }
 
-    fun startLottery(lottery: Lottery) {
-        scope.launch {
-            busy = true
-            message = try {
-                service.createLottery(lottery)
-                "Lottery started! Entrants can enter until ${dayTimeText(lottery.closeDate)}"
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                e.message ?: "Could not start the lottery"
-            }
-            busy = false
-            refreshKey++
-        }
-    }
-
     Column(modifier = Modifier.fillMaxSize().statusBarsPadding()) {
         Column(
             modifier = Modifier
@@ -182,8 +172,23 @@ fun OwnerLotteryScreen(nav: NavController, campsiteId: String) {
                 loading -> CircularProgressIndicator(color = col.CampsiteCardOpen)
                 else -> {
                     if (lottery != null) {
-                        LotterySummaryCard(lottery, drawn, entrants, winners)
+                        LotterySummaryCard(lottery, drawn, entrants, winners, campsiteNames)
                         Spacer(Modifier.height(12.dp))
+                        if (canEditLottery(lottery, System.currentTimeMillis())) {
+                            OwnerButton(
+                                label = "Edit lottery (all its campsites)",
+                                onClick = { nav.navigate("ownerEditLottery/${lottery.id}") },
+                                modifier = Modifier.fillMaxWidth()
+                            )
+                        } else {
+                            // registration is over, but the winners' booking deadline can still move
+                            OwnerButton(
+                                label = "Change booking deadline",
+                                onClick = { deadlineEdit = deadlineDayAndTime(lottery.bookingCloseDate) },
+                                enabled = !busy,
+                                modifier = Modifier.fillMaxWidth()
+                            )
+                        }
                         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                             OwnerButton(
                                 label = "View waitlist",
@@ -202,18 +207,80 @@ fun OwnerLotteryScreen(nav: NavController, campsiteId: String) {
                         Spacer(Modifier.height(24.dp))
                     }
 
-                    if (canStartLottery(lottery, drawn)) {
-                        NewLotteryForm(
-                            campsiteId = campsiteId,
-                            busy = busy,
-                            onProblem = { message = it },
-                            onStart = { startLottery(it) }
+                    pendingRequest?.let { request ->
+                        CardLine(
+                            "A shared lottery with this campsite is waiting on " +
+                                    "${request.ownersToAsk.size - request.accepted.size} other owner(s) to accept"
+                        )
+                        OwnerButton(
+                            label = "View request",
+                            onClick = { nav.navigate("lotteryRequest/${request.id}") },
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                        Spacer(Modifier.height(12.dp))
+                    }
+                    if (canStartLottery(lottery, drawn) && pendingRequest == null) {
+                        CardLine(
+                            if (lottery == null) "This campsite isn't in a lottery yet."
+                            else "This lottery's winners have been drawn."
+                        )
+                        Text(
+                            "To start a lottery, go to Your Campsites and tap + Lottery",
+                            color = Color.White
                         )
                     }
                 }
             }
         }
         BottomNavBar("campOwnerHome", nav)
+    }
+
+    deadlineEdit?.let { (day, time) ->
+        val lottery = latest
+        AlertDialog(
+            onDismissRequest = { deadlineEdit = null },
+            title = { Text("Booking deadline") },
+            text = {
+                OwnerCard {
+                    BookingDeadlinePicker(
+                        day = day,
+                        time = time,
+                        enabled = true,
+                        onChange = { newDay, newTime -> deadlineEdit = newDay to newTime }
+                    )
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    if (lottery == null) return@TextButton
+                    val now = System.currentTimeMillis()
+                    val deadline = bookingDeadline(day, time)
+                    val problem = validateBookingDeadline(lottery.closeDate, deadline, now)
+                    deadlineEdit = null
+                    if (problem != null) {
+                        message = problem
+                        return@TextButton
+                    }
+                    scope.launch {
+                        busy = true
+                        message = try {
+                            service.updateBookingDeadline(lottery.id, deadline)
+                            if (deadline == 0L) "Booking no longer has a deadline"
+                            else "Booking now closes ${dayTimeText(deadline)}"
+                        } catch (e: CancellationException) {
+                            throw e
+                        } catch (e: Exception) {
+                            e.message ?: "Could not change the deadline"
+                        }
+                        busy = false
+                        refreshKey++
+                    }
+                }) { Text("Save") }
+            },
+            dismissButton = {
+                TextButton(onClick = { deadlineEdit = null }) { Text("Cancel") }
+            }
+        )
     }
 
     if (showStopConfirm) {
@@ -241,7 +308,8 @@ private fun LotterySummaryCard(
     lottery: Lottery,
     drawn: Boolean,
     entrants: Int,
-    winners: List<LotteryResult>
+    winners: List<LotteryResult>,
+    campsiteNames: Map<String, String>
 ) {
     val now = System.currentTimeMillis()
     OwnerCard {
@@ -255,14 +323,15 @@ private fun LotterySummaryCard(
             fontWeight = FontWeight.Bold
         )
         Spacer(Modifier.height(8.dp))
+        CardLine("Campsites: " + lottery.campsites.joinToString { campsiteNames[it] ?: "..." })
         CardLine("Registration: ${dayTimeText(lottery.openDate)} – ${dayTimeText(lottery.closeDate)}")
-        CardLine(
-            if (lottery.bookingOpenDate > 0L) {
-                "Booking: ${dayTimeText(lottery.bookingOpenDate)} – ${dayTimeText(lottery.bookingCloseDate)}"
-            } else {
-                "Booking: winners can reserve as soon as they're drawn"
-            }
-        )
+        // lotteries made before booking opened at the draw can still have their own open time
+        val bookingOpens =
+            if (lottery.bookingOpenDate > 0L) dayTimeText(lottery.bookingOpenDate) else "when winners are drawn"
+        val bookingCloses =
+            if (lottery.bookingCloseDate > 0L) dayTimeText(lottery.bookingCloseDate) else "no deadline"
+        CardLine("Booking opens: $bookingOpens")
+        CardLine("Booking closes: $bookingCloses")
         if (lottery.stayStartDate > 0L) {
             CardLine("Stay: ${rangeText(lottery.stayStartDate, lottery.stayEndDate)}")
         }
@@ -275,301 +344,12 @@ private fun LotterySummaryCard(
             Spacer(Modifier.height(8.dp))
             CardLine(
                 if (winners.isEmpty()) "No winners were drawn"
-                else "Winners: " + winners.joinToString { it.name.ifEmpty { "Unnamed entrant" } }
-            )
-        }
-    }
-}
-
-/**
- * The form for starting a new lottery. Dates are picked with the same range picker entrants use
- */
-@Composable
-private fun NewLotteryForm(
-    campsiteId: String,
-    busy: Boolean,
-    onProblem: (String) -> Unit,
-    onStart: (Lottery) -> Unit
-) {
-    var numWinners by remember { mutableStateOf("1") }
-    var capacity by remember { mutableStateOf("") }
-    var registrationStart by remember { mutableStateOf<Long?>(null) }
-    var registrationEnd by remember { mutableStateOf<Long?>(null) }
-    var bookingStart by remember { mutableStateOf<Long?>(null) }
-    var bookingEnd by remember { mutableStateOf<Long?>(null) }
-    var pickingRegistration by remember { mutableStateOf(false) }
-    var pickingBooking by remember { mutableStateOf(false) }
-    // the nights the winners get, which is also what entrants' date filter looks at
-    var stayStart by remember { mutableStateOf<Long?>(null) }
-    var stayEnd by remember { mutableStateOf<Long?>(null) }
-    var pickingStay by remember { mutableStateOf(false) }
-    // exact times in minutes since midnight, null means the start or end of the picked day
-    var registrationStartTime by remember { mutableStateOf<Int?>(null) }
-    var registrationEndTime by remember { mutableStateOf<Int?>(null) }
-    var bookingStartTime by remember { mutableStateOf<Int?>(null) }
-    var bookingEndTime by remember { mutableStateOf<Int?>(null) }
-    var pickingTime by remember { mutableStateOf<TimeSlot?>(null) }
-
-    OwnerCard {
-        Text("Start a lottery", color = col.HomeButtonText, fontSize = 18.sp, fontWeight = FontWeight.Bold)
-        Spacer(Modifier.height(8.dp))
-
-        NumberField("Number of winners", numWinners) { numWinners = it }
-        NumberField("Waitlist limit (blank for none)", capacity) { capacity = it }
-        Spacer(Modifier.height(8.dp))
-
-        CardLine("Registration: ${rangeText(registrationStart, registrationEnd) ?: "not picked"}")
-        OwnerButton(
-            label = "Pick registration dates",
-            onClick = { pickingRegistration = true },
-            modifier = Modifier.fillMaxWidth()
-        )
-        if (registrationStart != null) {
-            TimeButtons(
-                startTime = registrationStartTime,
-                endTime = registrationEndTime,
-                onPickStart = { pickingTime = TimeSlot.REGISTRATION_START },
-                onPickEnd = { pickingTime = TimeSlot.REGISTRATION_END }
-            )
-        }
-        Spacer(Modifier.height(8.dp))
-
-        CardLine(
-            "Booking: ${rangeText(bookingStart, bookingEnd) ?: "right after the draw, no deadline"}"
-        )
-        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            OwnerButton(
-                label = "Pick booking dates",
-                onClick = { pickingBooking = true },
-                modifier = Modifier.weight(1f)
-            )
-            if (bookingStart != null) {
-                OwnerButton(
-                    label = "Clear",
-                    onClick = {
-                        bookingStart = null
-                        bookingEnd = null
-                        bookingStartTime = null
-                        bookingEndTime = null
-                    },
-                    modifier = Modifier.weight(0.5f)
-                )
-            }
-        }
-        if (bookingStart != null) {
-            TimeButtons(
-                startTime = bookingStartTime,
-                endTime = bookingEndTime,
-                onPickStart = { pickingTime = TimeSlot.BOOKING_START },
-                onPickEnd = { pickingTime = TimeSlot.BOOKING_END }
-            )
-        }
-        Spacer(Modifier.height(8.dp))
-
-        CardLine("Stay: ${rangeText(stayStart, stayEnd) ?: "not picked"}")
-        OwnerButton(
-            label = "Pick stay dates",
-            onClick = { pickingStay = true },
-            modifier = Modifier.fillMaxWidth()
-        )
-        Spacer(Modifier.height(16.dp))
-
-        Button(
-            onClick = {
-                when (val check = newLottery(
-                    campsiteId, numWinners, capacity,
-                    registrationStart, registrationEnd, bookingStart, bookingEnd,
-                    System.currentTimeMillis(),
-                    registrationStartTime = registrationStartTime,
-                    registrationEndTime = registrationEndTime,
-                    bookingStartTime = bookingStartTime,
-                    bookingEndTime = bookingEndTime,
-                    stayStart = stayStart,
-                    stayEnd = stayEnd
-                )) {
-                    is NewLotteryCheck.Ok -> onStart(check.lottery)
-                    is NewLotteryCheck.Problem -> onProblem(check.message)
+                else "Winners: " + winners.joinToString { winner ->
+                    val name = winner.name.ifEmpty { "Unnamed entrant" }
+                    val site = campsiteNames[winner.campsiteId]
+                    if (site != null && lottery.campsites.size > 1) "$name ($site)" else name
                 }
-            },
-            enabled = !busy,
-            colors = ButtonDefaults.buttonColors(containerColor = col.SubmitButton),
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            Text(if (busy) "Starting..." else "Start lottery")
+            )
         }
     }
-
-    if (pickingRegistration) {
-        CampsiteDateRangeDialog(
-            startDate = registrationStart,
-            endDate = registrationEnd,
-            title = "Registration dates",
-            onConfirm = { start, end ->
-                registrationStart = start
-                registrationEnd = end ?: start
-                pickingRegistration = false
-            },
-            onDismiss = { pickingRegistration = false }
-        )
-    }
-
-    if (pickingBooking) {
-        CampsiteDateRangeDialog(
-            startDate = bookingStart,
-            endDate = bookingEnd,
-            title = "Booking dates",
-            onConfirm = { start, end ->
-                bookingStart = start
-                bookingEnd = end ?: start
-                pickingBooking = false
-            },
-            onDismiss = { pickingBooking = false }
-        )
-    }
-
-    if (pickingStay) {
-        CampsiteDateRangeDialog(
-            startDate = stayStart,
-            endDate = stayEnd,
-            title = "Nights the winners get",
-            onConfirm = { start, end ->
-                stayStart = start
-                stayEnd = end ?: start
-                pickingStay = false
-            },
-            onDismiss = { pickingStay = false }
-        )
-    }
-
-    pickingTime?.let { slot ->
-        val current = when (slot) {
-            TimeSlot.REGISTRATION_START -> registrationStartTime
-            TimeSlot.REGISTRATION_END -> registrationEndTime
-            TimeSlot.BOOKING_START -> bookingStartTime
-            TimeSlot.BOOKING_END -> bookingEndTime
-        }
-        fun set(minutes: Int?) {
-            when (slot) {
-                TimeSlot.REGISTRATION_START -> registrationStartTime = minutes
-                TimeSlot.REGISTRATION_END -> registrationEndTime = minutes
-                TimeSlot.BOOKING_START -> bookingStartTime = minutes
-                TimeSlot.BOOKING_END -> bookingEndTime = minutes
-            }
-            pickingTime = null
-        }
-        TimeOfDayDialog(
-            initialMinutes = current,
-            title = slot.title,
-            onConfirm = { set(it) },
-            onClear = { set(null) },
-            onDismiss = { pickingTime = null }
-        )
-    }
-}
-
-/**
- * Which time the owner is picking on the new lottery form
- */
-private enum class TimeSlot(val title: String) {
-    REGISTRATION_START("Registration opens at"),
-    REGISTRATION_END("Registration closes at"),
-    BOOKING_START("Booking opens at"),
-    BOOKING_END("Booking closes at")
-}
-
-/**
- * Buttons for setting the exact start and end time of a picked date range
- */
-@Composable
-private fun TimeButtons(
-    startTime: Int?,
-    endTime: Int?,
-    onPickStart: () -> Unit,
-    onPickEnd: () -> Unit
-) {
-    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        OwnerButton(
-            label = "Opens: " + (startTime?.let { timeOfDayText(it) } ?: "start of day"),
-            onClick = onPickStart,
-            modifier = Modifier.weight(1f)
-        )
-        OwnerButton(
-            label = "Closes: " + (endTime?.let { timeOfDayText(it) } ?: "end of day"),
-            onClick = onPickEnd,
-            modifier = Modifier.weight(1f)
-        )
-    }
-}
-
-/**
- * A moment as its day and time, e.g. "Dec 1, 2:30 PM"
- */
-private fun dayTimeText(millis: Long): String {
-    return SimpleDateFormat("MMM d, h:mm a", Locale.getDefault()).format(Date(millis))
-}
-
-/**
- * A picked date range as text, or null if nothing has been picked
- */
-private fun rangeText(start: Long?, end: Long?): String? {
-    if (start == null) return null
-    val last = end ?: start
-    // picker days are UTC midnights, so format them as UTC to show the day that was tapped
-    val format = SimpleDateFormat("MMM d", Locale.getDefault())
-    format.timeZone = TimeZone.getTimeZone("UTC")
-    val first = format.format(Date(start))
-    return if (last == start) first else "$first – ${format.format(Date(last))}"
-}
-
-@Composable
-private fun OwnerCard(content: @Composable () -> Unit) {
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(12.dp),
-        colors = CardDefaults.cardColors(containerColor = col.HomeButton)
-    ) {
-        Column(modifier = Modifier.padding(16.dp)) { content() }
-    }
-}
-
-@Composable
-private fun CardLine(text: String) {
-    Text(text, color = col.HomeButtonText, fontSize = 15.sp)
-}
-
-@Composable
-private fun OwnerButton(
-    label: String,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-    enabled: Boolean = true
-) {
-    Button(
-        onClick = onClick,
-        enabled = enabled,
-        shape = RoundedCornerShape(8.dp),
-        colors = ButtonDefaults.buttonColors(containerColor = col.CampsiteCardWaitlist),
-        modifier = modifier
-    ) {
-        Text(label, color = col.CardText)
-    }
-}
-
-@Composable
-private fun NumberField(label: String, value: String, onValueChange: (String) -> Unit) {
-    OutlinedTextField(
-        value = value,
-        onValueChange = { onValueChange(it.filter(Char::isDigit)) },
-        label = { Text(label) },
-        singleLine = true,
-        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-        shape = RoundedCornerShape(12.dp),
-        colors = TextFieldDefaults.colors(
-            unfocusedContainerColor = col.UnfocusedInputContainer,
-            focusedContainerColor = col.FocusedInputContainer,
-            focusedLabelColor = col.CardText,
-            unfocusedLabelColor = col.CardText
-        ),
-        modifier = Modifier.fillMaxWidth().padding(bottom = 4.dp)
-    )
 }

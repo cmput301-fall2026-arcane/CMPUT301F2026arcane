@@ -40,6 +40,9 @@ enum class EntrantLotteryStatus {
     /** the entrant was drawn and hasn't reserved yet */
     WON,
 
+    /** the entrant was drawn, but was given a different campsite in this lottery to reserve at */
+    WON_ELSEWHERE,
+
     /** the entrant was drawn but the booking period hasn't started */
     BOOKING_NOT_OPEN,
 
@@ -60,6 +63,7 @@ enum class EntrantLotteryStatus {
  * @param joined true if the entrant is on the lottery's waitlist
  * @param result the entrant's draw result, or null if there isn't one yet
  * @param reservation the entrant's reservation from this lottery, or null
+ * @param campsiteId the campsite being looked at, or null if the status isn't for one campsite
  * @return the entrant's status
  */
 fun entrantLotteryStatus(
@@ -67,12 +71,16 @@ fun entrantLotteryStatus(
     lottery: Lottery?,
     joined: Boolean,
     result: LotteryResult?,
-    reservation: Reservation?
+    reservation: Reservation?,
+    campsiteId: String? = null
 ): EntrantLotteryStatus {
     if (lottery == null) return EntrantLotteryStatus.NO_LOTTERY
     if (reservation != null) return EntrantLotteryStatus.RESERVED
     if (result != null) {
         if (!result.won) return EntrantLotteryStatus.NOT_SELECTED
+        if (campsiteId != null && result.campsiteId.isNotEmpty() && result.campsiteId != campsiteId) {
+            return EntrantLotteryStatus.WON_ELSEWHERE
+        }
         if (isOfferExpired(now, lottery.bookingCloseDate)) return EntrantLotteryStatus.OFFER_EXPIRED
         if (!hasBookingStarted(now, lottery)) return EntrantLotteryStatus.BOOKING_NOT_OPEN
         return EntrantLotteryStatus.WON
@@ -136,6 +144,7 @@ fun lotteryButtonLabel(status: EntrantLotteryStatus): String {
         EntrantLotteryStatus.CLOSED -> "LOTTERY CLOSED"
         EntrantLotteryStatus.JOINED -> "LEAVE LOTTERY"
         EntrantLotteryStatus.WON -> "RESERVE NOW"
+        EntrantLotteryStatus.WON_ELSEWHERE -> "GO TO YOUR CAMPSITE"
         EntrantLotteryStatus.BOOKING_NOT_OPEN -> "BOOKING OPENS SOON"
         EntrantLotteryStatus.OFFER_EXPIRED -> "OFFER EXPIRED"
         EntrantLotteryStatus.NOT_SELECTED -> "NOT SELECTED"
@@ -150,6 +159,7 @@ fun canPressLotteryButton(status: EntrantLotteryStatus): Boolean {
     return status == EntrantLotteryStatus.OPEN ||
             status == EntrantLotteryStatus.JOINED ||
             status == EntrantLotteryStatus.WON ||
+            status == EntrantLotteryStatus.WON_ELSEWHERE ||
             status == EntrantLotteryStatus.RESERVED
 }
 
@@ -158,9 +168,14 @@ fun canPressLotteryButton(status: EntrantLotteryStatus): Boolean {
  *
  * @param status the entrant's status
  * @param lottery the lottery, used for its dates
+ * @param wonCampsiteName name of the campsite the entrant won a stay at, if they won one
  * @return the explanation
  */
-fun lotteryStatusMessage(status: EntrantLotteryStatus, lottery: Lottery?): String {
+fun lotteryStatusMessage(
+    status: EntrantLotteryStatus,
+    lottery: Lottery?,
+    wonCampsiteName: String? = null
+): String {
     val opens = lottery?.let { formatDay(it.openDate) } ?: ""
     val closes = lottery?.let { formatDay(it.closeDate) } ?: ""
     val bookingOpens = lottery?.let { formatDay(it.bookingOpenDate) } ?: ""
@@ -176,6 +191,8 @@ fun lotteryStatusMessage(status: EntrantLotteryStatus, lottery: Lottery?): Strin
             if (bookingCloses != null) "You won! Reserve by $bookingCloses"
             else "You won! Reserve now!"
 
+        EntrantLotteryStatus.WON_ELSEWHERE ->
+            "You won! Your stay is at ${wonCampsiteName ?: "another campsite in this lottery"}"
         EntrantLotteryStatus.BOOKING_NOT_OPEN -> "You won! Booking opens $bookingOpens"
         EntrantLotteryStatus.OFFER_EXPIRED -> "You won, but booking closed on ${bookingCloses ?: ""}"
         EntrantLotteryStatus.NOT_SELECTED -> "You weren't selected this time"
@@ -188,7 +205,7 @@ fun lotteryStatusMessage(status: EntrantLotteryStatus, lottery: Lottery?): Strin
  */
 fun myLotteryOrder(status: EntrantLotteryStatus): Int {
     return when (status) {
-        EntrantLotteryStatus.WON -> 0
+        EntrantLotteryStatus.WON, EntrantLotteryStatus.WON_ELSEWHERE -> 0
         EntrantLotteryStatus.BOOKING_NOT_OPEN -> 1
         EntrantLotteryStatus.JOINED -> 2
         EntrantLotteryStatus.RESERVED -> 3

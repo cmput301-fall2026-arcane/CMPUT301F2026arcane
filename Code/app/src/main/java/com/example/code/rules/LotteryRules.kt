@@ -24,18 +24,41 @@ fun buildResults(
     lotteryId: String,
     entries: List<WaitlistEntry>,
     winnerIds: List<String>,
-    drawnAt: Long
+    drawnAt: Long,
+    assignedCampsites: Map<String, String> = emptyMap()
 ): List<LotteryResult> {
     val won = winnerIds.toSet()
     return entries.map {
+        val winner = won.contains(it.deviceId)
         LotteryResult(
             lotteryId = lotteryId,
             deviceId = it.deviceId,
             name = it.name,
-            won = won.contains(it.deviceId),
-            drawnAt = drawnAt
+            won = winner,
+            drawnAt = drawnAt,
+            campsiteId = if (winner) assignedCampsites[it.deviceId] ?: "" else ""
         )
     }
+}
+
+/**
+ * Gives each winner one of the lottery's campsites to reserve at. The campsites are shuffled and
+ * then dealt out in turn, so they are shared as evenly as possible and which campsite gets an
+ * extra winner is random
+ *
+ * @param winnerIds device ids of the winners, already in random order from the draw
+ * @param campsiteIds the lottery's campsites
+ * @param random source of randomness, replaceable in tests
+ * @return winner device id to the campsite id they can reserve at, empty if there are no campsites
+ */
+fun assignCampsites(
+    winnerIds: List<String>,
+    campsiteIds: List<String>,
+    random: Random = Random.Default
+): Map<String, String> {
+    val campsites = campsiteIds.filter { it.isNotEmpty() }.distinct().shuffled(random)
+    if (campsites.isEmpty()) return emptyMap()
+    return winnerIds.withIndex().associate { (i, id) -> id to campsites[i % campsites.size] }
 }
 
 /**
