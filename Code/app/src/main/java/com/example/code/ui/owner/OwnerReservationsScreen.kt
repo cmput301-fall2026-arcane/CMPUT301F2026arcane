@@ -18,24 +18,19 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
 import com.example.code.col
-import com.example.code.logged_in_device
-import com.example.code.logged_in_name
 import com.example.code.model.Reservation
 import com.example.code.repositories.ReservationRepository
 import com.example.code.rules.formatDateRange
 import com.example.code.rules.splitReservations
 import com.example.code.rules.todayUtcMillis
 import com.example.code.services.LotteryDraw
-import com.example.code.services.NotificationService
-import com.example.code.ui.components.ComposeMessageDialog
 import com.example.code.ui.navigation.BottomNavBar
-import kotlinx.coroutines.launch
 import kotlin.coroutines.cancellation.CancellationException
 
 /* US 02.12.01 As a campsite owner, I want to message a user who is reserving my campsite */
 
 /**
- * Lists a campsite's active reservations. Tapping one opens a message to that entrant
+ * Lists a campsite's active reservations. Tapping one opens the message log with that entrant
  *
  * @param nav the app's main nav controller
  * @param campsiteId id of the campsite
@@ -44,13 +39,10 @@ import kotlin.coroutines.cancellation.CancellationException
 fun OwnerReservationsScreen(nav: NavController, campsiteId: String) {
     val repo = remember { ReservationRepository() }
     val draw = remember { LotteryDraw() }
-    val notifications = remember { NotificationService() }
-    val scope = rememberCoroutineScope()
     // each reservation with the entrant's name, saved in their lottery result
     var rows by remember { mutableStateOf<List<Pair<Reservation, String>>?>(null) }
     var error by remember { mutableStateOf<String?>(null) }
     var status by remember { mutableStateOf<String?>(null) }
-    var messaging by remember { mutableStateOf<Reservation?>(null) }
 
     LaunchedEffect(campsiteId) {
         try {
@@ -88,7 +80,7 @@ fun OwnerReservationsScreen(nav: NavController, campsiteId: String) {
                 ) {
                     items(loaded, key = { it.first.id }) { (reservation, name) ->
                         Card(
-                            onClick = { messaging = reservation },
+                            onClick = { nav.navigate("reservationMessages/${reservation.id}") },
                             modifier = Modifier.fillMaxWidth(),
                             shape = RoundedCornerShape(12.dp),
                             colors = CardDefaults.cardColors(containerColor = col.HomeButton)
@@ -107,32 +99,5 @@ fun OwnerReservationsScreen(nav: NavController, campsiteId: String) {
             }
         }
         BottomNavBar("campOwnerHome", nav)
-    }
-
-    messaging?.let { reservation ->
-        ComposeMessageDialog(
-            title = "Message entrant",
-            onDismiss = { messaging = null },
-            onSend = { text ->
-                scope.launch {
-                    status = try {
-                        val delivered = notifications.sendMessage(
-                            reservation = reservation,
-                            senderId = logged_in_device,
-                            senderName = logged_in_name,
-                            recipientId = reservation.deviceId,
-                            content = text,
-                        )
-                        if (delivered) "Message sent"
-                        else "Could not send the message"
-                    } catch (e: CancellationException) {
-                        throw e
-                    } catch (e: Exception) {
-                        "Could not send the message"
-                    }
-                    messaging = null
-                }
-            }
-        )
     }
 }

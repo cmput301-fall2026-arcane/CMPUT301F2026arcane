@@ -23,7 +23,6 @@ import com.example.code.OfflineFirestore.Companion.pastReservation
 import com.example.code.model.Campsite
 import com.example.code.model.Reservation
 import com.example.code.rules.reservationCsv
-import com.example.code.ui.sendMessage
 import com.example.code.ui.showScreen
 import com.example.code.ui.waitForText
 import org.junit.Assert.assertEquals
@@ -131,45 +130,15 @@ class ReservationDetailScreenTest {
 
     // US 01.14.01
     @Test
-    fun messageGoesToTheOwner() {
+    fun activeReservationHasAMessagesButton() {
         show()
-        press("MESSAGE OWNER")
-        composeRule.onNodeWithText("Message campsite owner").assertIsDisplayed()
-        val n = composeRule.sendMessage("Is firewood included?", firestore)
-        assertEquals(OWNER, n.recipientId)
-        assertEquals(ENTRANT, n.senderId)
-        assertEquals("Priya Sharma", n.senderName)
-        assertTrue(n.content.endsWith("\nIs firewood included?"))
+        composeRule.onNodeWithText("MESSAGES").performScrollTo().assertIsDisplayed()
     }
 
     // US 01.14.01
     @Test
-    fun cancelClosesTheMessageWithoutSending() {
-        show()
-        press("MESSAGE OWNER")
-        composeRule.onNodeWithText("Cancel").performClick()
-        composeRule.onNodeWithText("Message campsite owner").assertDoesNotExist()
-        assertTrue(firestore.notifications().isEmpty())
-    }
-
-    // US 01.14.01
-    @Test
-    fun cancelledReservationCannotMessage() {
-        show(activeReservation.copy(cancelled = true))
-        composeRule.onNodeWithText("MESSAGE OWNER").assertDoesNotExist()
-    }
-
-    // US 01.14.01
-    @Test
-    fun pastReservationCannotMessage() {
+    fun pastReservationStillHasAMessagesButton() {
         show(pastReservation)
-        composeRule.onNodeWithText("MESSAGE OWNER").assertDoesNotExist()
-    }
-
-    // US 01.14.01
-    @Test
-    fun campsiteWithoutAnOwnerCannotBeMessaged() {
-        show(ownerId = "")
-        composeRule.onNodeWithText("MESSAGE OWNER").assertDoesNotExist()
+        composeRule.onNodeWithText("MESSAGES").performScrollTo().assertIsDisplayed()
     }
 }

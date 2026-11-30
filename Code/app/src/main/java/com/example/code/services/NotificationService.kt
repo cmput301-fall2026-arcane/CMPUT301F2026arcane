@@ -14,6 +14,7 @@ import com.google.firebase.firestore.ListenerRegistration
 import com.google.firebase.firestore.Query
 import kotlinx.coroutines.tasks.await
 import kotlin.jvm.java
+import com.example.code.rules.conversationFor
 
 /*
 US 01.03.01 As an entrant, I want to receive a notification when I win the campsite lottery
@@ -322,6 +323,32 @@ class NotificationService(
                     return@addSnapshotListener
                 }
                 if (snapshot != null) onChange(snapshot.toObjects(Notification::class.java))
+            }
+    }
+
+    /**
+     * Listens for the messages about one reservation, oldest first. Call remove() on the result to stop
+     *
+     * @param reservationId id of the reservation
+     * @param onChange called with the full message list whenever it changes
+     * @param onError called with a message if the listener fails
+     * @return the listener, call remove() to stop it
+     */
+    fun listenToConversation(
+        reservationId: String,
+        onChange: (List<Notification>) -> Unit,
+        onError: (String) -> Unit,
+    ): ListenerRegistration {
+        return notificationsRef
+            .whereEqualTo("reservationId", reservationId)
+            .addSnapshotListener { snapshot, error ->
+                if (error != null) {
+                    onError(error.message ?: "Could not load messages")
+                    return@addSnapshotListener
+                }
+                if (snapshot != null) {
+                    onChange(conversationFor(snapshot.toObjects(Notification::class.java), reservationId))
+                }
             }
     }
 

@@ -92,7 +92,10 @@ fun AdminNotificationsLogScreen(navController: NavController) {
                     NotificationCard(
                         title = notificationTitle(n.type, n.senderName) + if (n.suppressed) " (opted out)" else "",
                         body = "From: $sender\nTo: ${n.recipientId}\n${n.content}",
-                        time = format.format(Date(n.timestamp))
+                        time = format.format(Date(n.timestamp)),
+                        onClick = if (n.type == NotificationType.MESSAGE && n.reservationId.isNotEmpty()) {
+                            { navController.navigate("reservationMessages/${n.reservationId}") }
+                        } else null
                     )
                 }
             }
