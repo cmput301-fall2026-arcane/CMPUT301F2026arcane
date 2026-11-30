@@ -24,7 +24,27 @@ import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+/*
+The entrant's notification list. Shows the signed in entrant's notifications as cards, with unread
+ones marked. Tapping a notification marks it read and, for lottery wins and reservation updates,
+opens the campsite or reservation it is about
 
+Role: Entrant Notification Screen
+
+Current Issues:
+- If marking a notification as read fails, nothing is shown to the entrant
+*/
+
+/**
+ * The entrant's list of notifications
+ *
+ * Listens for the signed in entrant's notifications while the screen is shown and stops when it
+ * closes, so the list updates live. While loading it shows a spinner, and if the listener fails it
+ * shows the error. Tapping a notification marks it read, then opens the campsite for a lottery win
+ * or the reservation for a confirmed or cancelled reservation. Other types only get marked read
+ *
+ * @param navController opens the campsite or reservation and drives the bottom bar
+ */
 @Composable
 fun NotificationScreen(navController: NavController) {
     val service = remember { NotificationService() }

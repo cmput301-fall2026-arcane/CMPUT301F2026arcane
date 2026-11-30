@@ -52,12 +52,18 @@ import kotlinx.coroutines.launch
 import kotlin.coroutines.cancellation.CancellationException
 import com.example.code.ui.components.ReserveDatesDialog
 
-/* US 01.02.01 As an entrant, I want to join the waiting list for a campsite lottery
+/*
+US 01.02.01 As an entrant, I want to join the waiting list for a campsite lottery
 US 01.02.02 As an entrant, I want to leave the waiting list for a campsite lottery
 
 "Your Active Lotteries and Waitlists" page. Lists every lottery the entrant has entered. Winners
 can reserve straight from here, entrants can leave before the draw, and tapping a name opens the
 campsite
+
+Role: My Lotteries Screen
+
+Current Issues:
+- none known
 */
 
 // TODO: move into Color.kt
@@ -65,6 +71,11 @@ private val WinnerGreen = Color(0xFF63E07F)
 
 /**
  * Shows the lotteries the signed in entrant has entered
+ *
+ * Loads in the entrant's lotteries and after every leave or reservation attempt. While loading
+ * it shows a spinner, and if the load fails it shows an error. If there are no lotteries then it
+ * shows a Browse Campsite button. Each card button depends on the lottery status: leave, reserve if
+ * the entrant has won or open to reserve. Results and errors are shown as a message
  *
  * @param nav the app's main nav controller
  */

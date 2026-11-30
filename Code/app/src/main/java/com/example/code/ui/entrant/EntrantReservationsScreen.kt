@@ -33,15 +33,25 @@ import com.example.code.rules.todayUtcMillis
 import com.example.code.ui.navigation.BottomNavBar
 import kotlin.coroutines.cancellation.CancellationException
 
-/* US 01.06.01 As an entrant, I want to view a list of my active reservations
+/*
+US 01.06.01 As an entrant, I want to view a list of my active reservations
 US 01.06.02 As an entrant, I want to view a list of my past reservations
 
 "Your Reservations" page. Active reservations on top, past and cancelled ones below. Tapping one
 opens its details
+
+Role: Reservations Screen
+
+Current Issues:
+- Reservations load once when the screen opens, there is no live updating
 */
 
 /**
  * Shows the signed in entrant's active and past reservations
+ *
+ * Loads the reservation. While it is loading it shows and spinner and if it fails than it shows an
+ * error. Once loaded, reservations are split into active and past. Tapping on the card opens that
+ * reservation details
  *
  * @param nav the app's main nav controller
  */
@@ -105,6 +115,9 @@ fun ReservationsScreen(nav: NavController) {
 
 /**
  * One reservation, drawn like a campsite card. Cancelled ones say so after the name
+ *
+ * @param reservation the reservation to show
+ * @param onClick called when the card is tapped
  */
 @Composable
 private fun ReservationCard(reservation: Reservation, onClick: () -> Unit) {
@@ -119,6 +132,11 @@ private fun ReservationCard(reservation: Reservation, onClick: () -> Unit) {
     )
 }
 
+/**
+ * An underlined heading above a group of reservations
+ *
+ * @param text the heading text
+ */
 @Composable
 private fun SectionHeader(text: String) {
     Text(
@@ -130,6 +148,11 @@ private fun SectionHeader(text: String) {
     )
 }
 
+/**
+ * A faded note shown when a group of reservations is empty
+ *
+ * @param text the note text
+ */
 @Composable
 private fun EmptyNote(text: String) {
     Text(text, color = Color.White.copy(alpha = 0.7f), fontSize = 14.sp)

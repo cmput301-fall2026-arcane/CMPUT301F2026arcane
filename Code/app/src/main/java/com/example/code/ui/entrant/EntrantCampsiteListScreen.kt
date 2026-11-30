@@ -56,21 +56,40 @@ import androidx.compose.runtime.LaunchedEffect
 import com.example.code.services.CampsiteReviews
 import com.example.code.services.RatingSummary
 import kotlin.coroutines.cancellation.CancellationException
+/*
+Entrants campsite list. Shows every campsite as a card with its name and star rating. THe entrant can
+search by text, filter by location, guests and dates, and they can tap on a card to open the campsite
+detail
 
-//private val sampleCampsites = listOf(
-//    CampsiteListItem(Campsite(id = "sample1", name = "Banff-ish Park", location = "Banff"), true),
-//    CampsiteListItem(Campsite(id = "sample2", name = "Jasper'd Park", location = "Jasper"), false),
-//    CampsiteListItem(Campsite(id = "sample3", name = "Pine Hollow", location = "Canmore"), true),
-//    CampsiteListItem(Campsite(id = "sample4", name = "Redhorse Creek", location = "Kananaskis"), true),
-//    CampsiteListItem(Campsite(id = "sample5", name = "Fairprint Lake", location = "Fairprint"), false)
-//)
+Role: Entrant Campsite List Screen
+
+Curent Issues:
+- lottery open flag is always true
+ */
+
+/**
+ * A campsite and what the list needs to draw it
+ *
+ * @property campsite campsite being shown
+ * @property lotteryOpen true to colour of the card as having an open lottery
+ * @property rating whole stars to draw, 0 if no one has rated
+ */
 data class CampsiteListItem(
     val campsite: Campsite,
     val lotteryOpen: Boolean = true,
     val rating: Int = 0
 )
 
-
+/**
+ * Entrant's list of campsites
+ *
+ * Starts a live listener on campsites while the screen is shown and stops it when it closes. Loads
+ * the ratings once and attaches them to each campsite. The search box, filter and date dialog narrow
+ * the list. A summary active filters is shown with a clear all button. Clicking on the card opens
+ * the campsite's details
+ *
+ * @param mainNav the main nav
+ */
 @Composable
 fun UserCampsiteListScreen(mainNav: NavController) {
 

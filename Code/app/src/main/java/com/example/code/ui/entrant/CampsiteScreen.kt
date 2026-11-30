@@ -70,17 +70,28 @@ import kotlin.coroutines.cancellation.CancellationException
 import com.example.code.ui.components.CampsiteReviewsSection
 import com.example.code.ui.components.ReserveDatesDialog
 
-/* US 01.01.05 As an entrant, I want to see details of a campsite
+/*
+US 01.01.05 As an entrant, I want to see details of a campsite
 US 01.01.06 As an entrant, I want to join an active lottery from the campsite details screen
 US 01.02.01 As an entrant, I want to join the waiting list for a campsite lottery
 US 01.02.02 As an entrant, I want to leave the waiting list for a campsite lottery
 
 Campsite details page. Loads the campsite and its lottery, and the lottery button enters, leaves,
 reserves or opens the reservation depending on where the entrant stands
+
+Role:
+
+Current Issues:
+- none known
 */
 
 /**
  * Shows the details of one campsite
+ *
+ * Loads the campsite, its average rating, and entrant's lottery state when first shown. The lottery
+ * button changes with where the entrant stands: either they enter or leave, pick dates to reserve
+ * if they won, or open their reservation. The rating and lottery state reloads after the reviews
+ * change or an action finishes
  *
  * @param mainNav the app's main nav controller, used for the back button
  * @param campsiteId Firestore doc id of the campsite to show
@@ -392,6 +403,9 @@ internal fun CampsiteDetailsCard(
 
 /**
  * Owner avatar, campsite name and star rating along the top of the card
+ *
+ * @param campsite the campsite whose name and first letter is shown
+ * @param rating whole stars to draw, 0 starts if no one has rated
  */
 @Composable
 private fun Header(campsite: Campsite, rating: Int) {
@@ -444,6 +458,9 @@ internal fun StarRating(rating: Int) {
 
 /**
  * One of the dark square tiles under the photo
+ *
+ * @param modifier layout for the tile
+ * @param content what is drawn inside the tile
  */
 @Composable
 private fun StatTile(modifier: Modifier, content: @Composable () -> Unit) {
@@ -459,6 +476,12 @@ private fun StatTile(modifier: Modifier, content: @Composable () -> Unit) {
     }
 }
 
+/**
+ * Text inside the stat title
+ *
+ * @param text the text to draw
+ * @param size font size in sp
+ */
 @Composable
 private fun TileText(text: String, size: Int) {
     Text(text = text, color = col.FocusedInputLabel, fontSize = size.sp, lineHeight = (size + 2).sp)
@@ -466,11 +489,22 @@ private fun TileText(text: String, size: Int) {
 
 /**
  * Shows whole prices without decimals ($75) and others with two ($75.50)
+ *
+ * @param price the price per night
+ * @return the string, showing the price with a dollar sign
  */
 fun formatPrice(price: Double): String {
     return if (price % 1.0 == 0.0) "$${price.toInt()}" else "$%.2f".format(price)
 }
 
+/**
+ * Picks photo for a campsite
+ *
+ * Every campsite uses the same placeholder background for now
+ *
+ * @param campsite campsite whose photo is wanted
+ * @return the painter to draw
+ */
 @Composable
 fun campsiteImage(campsite: Campsite): Painter {
     return painterResource(R.drawable.backgroundimg)

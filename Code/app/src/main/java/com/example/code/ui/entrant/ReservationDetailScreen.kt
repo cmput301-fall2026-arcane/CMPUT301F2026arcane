@@ -65,7 +65,10 @@ US 01.06.02 As an entrant, I want to view a list of my past reservations
 Details of one reservation: the campsite, the booked nights on a calendar, and a Cancel
 Reservation button that only shows while the reservation is still active
 
-Not built yet: the View Messages button from the design
+Role: Reservation Detail Screen
+
+Current Issues:
+- Not built yet: the View Messages button from the design
 */
 
 // TODO: move into Color.kt
@@ -73,6 +76,11 @@ private val CancelSalmon = Color(0xFFD9A08B)
 
 /**
  * Shows one reservation
+ *
+ * Loads the reservation and its campsite when first shown. While loading it shows a spinner, and
+ * if the load fails it shows the error. Cancelling asks for confirmation first, then cancels the
+ * reservation, marks it cancelled on screen and sends a cancellation notification. A failed
+ * notification is ignored
  *
  * @param nav the app's main nav controller
  * @param reservationId id of the reservation to show

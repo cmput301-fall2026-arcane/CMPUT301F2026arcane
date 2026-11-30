@@ -26,6 +26,15 @@ import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
 import com.example.code.col
 import com.example.code.ui.navigation.BottomNavBar
+/*
+Shows the entrant's menu buttons. Each button allows them to navigate from one screen to another:
+booking a campsite, viewing reservations, and viewing lotteries
+
+Role: Entrant Home Screen
+
+Current Issues:
+- none known
+ */
 
 /**
  * Creates a menu button which contains the same format for all for consistency
@@ -59,6 +68,15 @@ private fun MenuButton(label: String, onClick: () -> Unit, height: Dp, modifier:
         }
     }
 }
+
+/**
+ * Entrant home screen
+ *
+ * Shows a welcome message and menu button that go to a campsite list, entrants reservation and their
+ * lotteries. The bottom navigation bar highlights the entrant home tab
+ *
+ * @param nav navigates to the screen behind each button and drives the bottom bar
+ */
 @Composable
 fun EntrantHomeScreen(nav: NavController) {
     Column(
@@ -66,7 +84,7 @@ fun EntrantHomeScreen(nav: NavController) {
         verticalArrangement = Arrangement.Center
     ) {
         Text(
-            text = "Welcome, Admin!",
+            text = "Welcome, Entrant!",
             color = Color.White,
             fontSize = 36.sp,
             fontWeight = FontWeight.Bold
