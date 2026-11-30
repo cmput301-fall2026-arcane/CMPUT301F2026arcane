@@ -14,9 +14,21 @@ import com.google.firebase.storage.FirebaseStorage
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import kotlin.time.Clock
 
 fun uploadProfileImg(uri: Uri, deviceId: String, onComplete: (String) -> Unit) {
     val location = FirebaseStorage.getInstance().reference.child("profiles/$deviceId.jpg")
+    location.putFile(uri)
+        .continueWithTask { task ->
+            if (!task.isSuccessful) throw task.exception ?: Exception("Image upload failed.")
+            location.downloadUrl
+        }
+        .addOnSuccessListener { du -> onComplete(du.toString()) }
+        .addOnFailureListener { onComplete("") }
+}
+
+fun uploadCampsiteImg(uri: Uri, onComplete: (String) -> Unit) {
+    val location = FirebaseStorage.getInstance().reference.child("campsites/${Clock.System.now()}.jpg")
     location.putFile(uri)
         .continueWithTask { task ->
             if (!task.isSuccessful) throw task.exception ?: Exception("Image upload failed.")

@@ -41,6 +41,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
+import coil3.compose.AsyncImage
+import coil3.compose.AsyncImagePainter.State.Empty.painter
 import com.example.code.model.Campsite
 import com.example.code.repositories.CampsiteRepository
 import com.example.code.R
@@ -121,8 +123,10 @@ fun ACampsiteCard(item: Campsite, onClick: () -> Unit, onIcon: () -> Unit) {
             modifier = Modifier.weight(1f).padding(start = 16.dp, end = 8.dp)
         )
         Box(modifier = Modifier.weight(0.9f).fillMaxHeight()) {
-            Image(
-                painter = painterResource(R.drawable.backgroundimg),
+            AsyncImage(
+                model = item.imagePath,
+                placeholder = painterResource(R.drawable.backgroundimg),
+                error = painterResource(R.drawable.backgroundimg),
                 contentDescription = null,
                 contentScale = ContentScale.Crop,
                 modifier = Modifier.fillMaxSize()

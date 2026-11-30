@@ -49,6 +49,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
+import coil3.compose.AsyncImage
 import com.example.code.R
 import com.example.code.ui.theme.Purple40
 import com.example.code.col
@@ -330,8 +331,10 @@ internal fun CampsiteDetailsCard(
         ) {
             Header(campsite, rating)
 
-            Image(
-                painter = campsiteImage(campsite),
+            AsyncImage(
+                model = campsite.imagePath,
+                placeholder = campsiteImage(campsite),
+                error = campsiteImage(campsite),
                 contentDescription = null,
                 contentScale = ContentScale.Crop,
                 modifier = Modifier.fillMaxWidth().height(180.dp)
