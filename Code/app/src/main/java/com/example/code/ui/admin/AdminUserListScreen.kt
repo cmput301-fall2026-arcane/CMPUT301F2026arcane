@@ -46,11 +46,34 @@ import com.example.code.model.User
 import com.example.code.repositories.UserRepository
 import com.example.code.col
 import com.example.code.ui.navigation.BottomNavBar
+/*
+Loads every user once and shows them as a list. THe trash button allows for the removal of the
+profile after conformation and then the car is removed from the list.
 
+ Role: Admin User List Screen
+
+ Current Issues:
+ - tapping on a user cards does not have any functionality yet
+ */
+
+/**
+ * Wraps a user for the admin list
+ *
+ * @property user the user being shown
+ */
 data class UserListItem(
     val user: User
 )
 
+/**
+ * Admin screen which lists all the users
+ *
+ * Loads in the users once the first is shown. Tapping on the trash icon allows for the admin to
+ * delete the user and remove card once it is confirmed.
+ *
+ * @param mainNav drives the bottom navigation button
+ * @param repo the repository that loads and deletes the users profiles
+ */
 @Composable
 fun AdminUserListScreen(mainNav: NavController, repo: UserRepository) {
 
@@ -123,7 +146,13 @@ fun AdminUserListScreen(mainNav: NavController, repo: UserRepository) {
     }
 }
 
-
+/**
+ * One row in the admin user list, which shows the users profile
+ *
+ * @param item the user shown
+ * @param onClick called when the card is tapped on
+ * @param onDelete called when the trash icon is tapped on
+ */
 @Composable
 fun UserCard(item: UserListItem, onClick: () -> Unit, onDelete:() -> Unit) {
 

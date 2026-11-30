@@ -28,7 +28,25 @@ import kotlinx.coroutines.CancellationException
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+/*
+Loads every notification once and shows them 0newest first as cards with the sender, recipient,
+content and time. Able to filter them by type of notification. Notifications that were suppressed
+by user are marked "opted out"
 
+Role: Admin Notification Log Screen
+
+Current Issues:
+- log is loaded in once the screen opens and is not updated live
+ */
+
+/**
+ * Admin screen showing the log of all notifications.
+ *
+ * Loads the notifications based on when they were first sent. When loading it will show a spinner and if it
+ * fails it will show an error message. Each time is a card and if labelled if they are opted out
+ *
+ * @param navController the nav controller which drives the bottom navigation
+ */
 @Composable
 fun AdminNotificationsLogScreen(navController: NavController) {
     val service = remember { NotificationService() }

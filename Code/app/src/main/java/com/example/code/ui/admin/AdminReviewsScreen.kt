@@ -41,22 +41,33 @@ import com.example.code.ui.navigation.BottomNavBar
 import kotlinx.coroutines.launch
 import kotlin.coroutines.cancellation.CancellationException
 
-/* US 03.09.01 As an admin, I want to remove campsite ratings that violate app policy
+/*
+US 03.09.01 As an admin, I want to remove campsite ratings that violate app policy
 US 03.10.01 As an admin, I want to remove campsite reviews that violate app policy
 
 Lists every rating and review of one campsite. The admin can remove an entrant's rating or their
 review text, each after confirming. Reached by tapping a campsite on the admin campsite list
 
-The admin cannot see why a rating or review was reported, there is no report flow yet
+Role: Admin Review Screen
+
+Current Issues:
+ - admin cannot see why a rating or review was reported, there is no report flow yet
 */
 
 /**
  * A rating or a review the admin has picked to remove, waiting for them to confirm
+ *
+ * @property review which review is being removed
+ * @property rating true if removal of star rating works, false if not
  */
 private data class Removal(val review: Review, val rating: Boolean)
 
 /**
  * Shows the ratings and reviews of one campsite with buttons to remove them
+ *
+ * Loads the campsite name and its reviews. Removing a rating or review asks for confirmation first,
+ * and then it calls [CampsiteReviews] and reloads the list. Result or error is shown at the top as
+ * a message.
  *
  * @param nav the app's main nav controller
  * @param campsiteId Firestore doc id of the campsite whose reviews are shown
