@@ -48,6 +48,23 @@ import com.example.code.ui.theme.DarkGreen
 import com.example.code.ui.theme.MossGreen
 import com.example.code.users
 
+/*
+The profile page. Shows the logged in user's name, email and phone, and has buttons for the app
+policy, editing details, notification preferences, deleting the profile and signing out. The
+policy, edit and notification screens open in bottom sheets
+
+Role: Profile Screen
+
+Current Issues:
+- none known
+*/
+
+/**
+ * Profile screen
+ * Composable function — emits UI and is re-invoked (recomposed) when its inputs change.
+ *
+ * @param mainNav the main nav
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ProfileScreen(mainNav: NavController) {
@@ -202,6 +219,11 @@ fun ProfileScreen(mainNav: NavController) {
     }
 }
 
+/**
+ * App policy screen
+ * Composable function — emits UI and is re-invoked (recomposed) when its inputs change.
+ *
+ */
 @Composable
 fun AppPolicyScreen() {
     Text(
@@ -358,6 +380,12 @@ fun handleEditDetails(name: String, email: String, phone: String,
     })
 }
 
+/**
+ * Notification preferences screen
+ * Composable function — emits UI and is re-invoked (recomposed) when its inputs change.
+ *
+ * @param mainNav the main nav
+ */
 @Composable
 fun NotificationPreferencesScreen(mainNav: NavController) {
     var enabled by remember { mutableStateOf<Boolean?>(null) }   // null while loading
@@ -389,10 +417,21 @@ fun NotificationPreferencesScreen(mainNav: NavController) {
     }
 }
 
+/**
+ * Sign out
+ *
+ * @param mainNav the main nav
+ */
 fun signOut(mainNav: NavController) {
     mainNav.navigate("start")
 }
 
+/**
+ * Removes the profile
+ *
+ * @param deviceID the device id
+ * @param mainNav the main nav
+ */
 fun deleteProfile(deviceID: String, mainNav: NavController) {
     users.deleteUser(deviceID, {
         mainNav.navigate("start")

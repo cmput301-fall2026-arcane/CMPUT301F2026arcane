@@ -26,6 +26,17 @@ import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
 import com.example.code.col
 import com.example.code.ui.navigation.BottomNavBar
+/*
+Shows the owner's menu of buttons. "Book a Campsite" and "Manage My Campsites" navigate to other
+screens, while "View My Reservations" and "View Lotteries" do nothing yet
+
+Role: Owner Home Screen
+
+Current Issues:
+- "View My Reservations" and "View Lotteries" have empty onClick handlers
+- The welcome text says "Welcome, Admin!" on the owner screen
+- MenuButton is copied from the admin and entrant home screens
+*/
 
 /**
  * Creates a menu button which contains the same format for all for consistency
@@ -59,6 +70,16 @@ private fun MenuButton(label: String, onClick: () -> Unit, height: Dp, modifier:
         }
     }
 }
+
+/**
+ * Home screen for campsite owners
+ *
+ * Shows a welcome message and menu buttons. Book a Campsite opens the campsite list and Manage My
+ * Campsites opens the owner's campsite list. The two reservation and lottery buttons are
+ * placeholders and do nothing yet. The bottom navigation bar is drawn at the bottom
+ *
+ * @param nav navigates to the screen behind each button and drives the bottom bar
+ */
 @Composable
 fun OwnerHomeScreen(nav: NavController) {
     Column(

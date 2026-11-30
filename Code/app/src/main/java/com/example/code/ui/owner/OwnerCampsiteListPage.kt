@@ -26,7 +26,25 @@ import com.example.code.repositories.CampsiteRepository
 import com.example.code.col
 import com.example.code.logged_in_device
 import com.example.code.ui.navigation.BottomNavBar
+/*
+The owner's campsite list. Shows every campsite owned by the logged in user as a card with its
+name. Tapping a card opens the owner tools for that campsite
 
+Role: Owner Campsite List Screen
+
+Current Issues:
+- The empty message shows while the list is still loading, there is no loading state
+*/
+
+/**
+ * The owner's list of their own campsites
+ *
+ * Starts a live listener on the campsites owned by the logged in device while the screen is shown
+ * and stops it when the screen closes, so the list updates as campsites change. If the owner has no
+ * campsites, a message says so. Tapping a card opens the owner tools screen for that campsite
+ *
+ * @param nav the app's main nav controller, used to open the owner tools and drive the bottom bar
+ */
 @Composable
 fun CampsiteOwnerListPage(nav: NavController) {
     val repo = remember { CampsiteRepository() }

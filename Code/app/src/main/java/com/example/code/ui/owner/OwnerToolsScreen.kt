@@ -34,7 +34,15 @@ import androidx.compose.runtime.LaunchedEffect
 import com.example.code.repositories.CampsiteRepository
 import com.example.code.col
 import com.example.code.ui.navigation.BottomNavBar
+/*
+The tools menu for one campsite. "Current Waitlist" and "All Notifications Sent" navigate to other
+screens, while the lottery, reservation and lottery list buttons do nothing yet
 
+Role: Owner Tools Screen
+
+Current Issues:
+- none known
+*/
 /**
  * Creates a menu button which contains the same format for all for consistency
  *
@@ -67,6 +75,14 @@ private fun MenuButton(label: String, onClick: () -> Unit, height: Dp, modifier:
         }
     }
 }
+
+/**
+ * Owner tools screen
+ * Composable function — emits UI and is re-invoked (recomposed) when its inputs change.
+ *
+ * @param nav navigation controller
+ * @param campsiteId the campsite id
+ */
 @Composable
 fun OwnerToolsScreen(nav: NavController, campsiteId: String) {
     var selected by remember { mutableStateOf("home") }
@@ -162,6 +178,12 @@ fun OwnerToolsScreen(nav: NavController, campsiteId: String) {
     }
 }
 
+/**
+ * Campsite tools screen preview
+ * Composable function — emits UI and is re-invoked (recomposed) when its inputs change.
+ * Design-time Compose preview — not used at runtime.
+ *
+ */
 @Preview(showBackground = true, backgroundColor = 0xFF333333)
 @Composable
 fun CampsiteToolsScreenPreview() {

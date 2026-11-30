@@ -10,7 +10,16 @@ import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.platform.LocalContext
+/*
+The app's Material theme. Wraps the whole app in a color scheme and typography. On Android 12 and
+newer it uses the phone's own dynamic colors, otherwise it falls back to the light or dark scheme
+defined here, chosen by the phone's dark mode setting
 
+Role: App Theme
+
+Current Issues:
+- none known
+*/
 private val DarkColorScheme = darkColorScheme(
     primary = Purple80,
     secondary = PurpleGrey80,

@@ -25,6 +25,24 @@ import java.util.Date
 import java.util.Locale
 import kotlin.coroutines.cancellation.CancellationException
 
+/*
+The owner's log of sent notifications for one campsite. Finds the campsite's lotteries, loads the
+notifications the logged in owner sent for them, and groups each batch into one card showing the
+message, how many entrants it reached and how many had opted out
+
+Role: Owner Sent Notifications Screen
+
+Current Issues:
+- The log is loaded once when the screen opens and does not update live
+*/
+
+/**
+ * Owner sent notifications screen
+ * Composable function — emits UI and is re-invoked (recomposed) when its inputs change.
+ *
+ * @param navController the nav controller
+ * @param campsiteId the campsite id
+ */
 @Composable
 fun OwnerSentNotificationsScreen(navController: NavController, campsiteId: String) {
     val service = remember { NotificationService() }

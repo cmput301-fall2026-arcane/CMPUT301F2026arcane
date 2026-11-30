@@ -51,7 +51,16 @@ import com.example.code.logged_user_type
 import com.example.code.users
 import kotlinx.coroutines.delay
 import kotlin.time.Duration.Companion.seconds
+/*
+The startup screens. A title screen leads to the login screen, where a returning user logs in by
+device id and goes to the home screen for their role. A new user opens the sign-up sheet and picks
+Entrant or Campsite Owner
 
+Role: Start, Login and Sign Up Screens
+
+Current Issues:
+- Login uses the user's first role and crashes if the user has none
+*/
 /**
  * Simply a composable with the navigation to house all the screens
  * that are a part of the startup and login/signup processes.

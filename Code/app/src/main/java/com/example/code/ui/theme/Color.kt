@@ -1,6 +1,16 @@
 package com.example.code.ui.theme
 
 import androidx.compose.ui.graphics.Color
+/*
+The app's colors. The first group is the unused default Android Studio palette. The second group is
+the main app palette of greens. AppColors gives each green a name for the job it does, so screens
+ask for "CardText" or "SubmitButton" instead of a specific green
+
+Role: App Colors
+
+Current Issues:
+- none known
+*/
 
 val Purple80 = Color(0xFFD0BCFF)
 val PurpleGrey80 = Color(0xFFCCC2DC)

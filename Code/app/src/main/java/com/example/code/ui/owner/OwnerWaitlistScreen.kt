@@ -40,7 +40,24 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 import kotlin.coroutines.cancellation.CancellationException
+/*
+The owner's waitlist for one campsite. Finds the campsite's newest lottery, shows a live list of
+the entrants who joined with the date they joined, and marks the winners once a draw has been made.
+The owner can send one message to everyone on the waitlist
 
+Role: Owner Waitlist Screen
+
+Current Issues:
+- none known
+*/
+
+/**
+ * Owner waitlist screen
+ * Composable function — emits UI and is re-invoked (recomposed) when its inputs change.
+ *
+ * @param nav navigation to others
+ * @param campsiteId the campsite id
+ */
 @Composable
 fun OwnerWaitlistScreen(nav: NavController, campsiteId: String) {
     val lotteries = remember { LotteryRepository() }
