@@ -58,7 +58,10 @@ class       CampsiteDetailsTest {
                 lotteryEnabled = canPressLotteryButton(status),
                 lotteryMessage = null,
                 onBack = onBack,
-                onLotteryButton = onLotteryButton
+                onLotteryButton = onLotteryButton,
+                isAdmin = false,
+                onDeleteImage = {},
+                onDeleteCampsite = {}
             )
         }
     }

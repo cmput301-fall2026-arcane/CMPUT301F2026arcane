@@ -1,5 +1,8 @@
 package com.example.code.ui.entrant
 
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.background
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
@@ -125,7 +128,6 @@ private fun SectionHeader(text: String) {
         text = text,
         color = Color.White,
         fontSize = 20.sp,
-        textDecoration = TextDecoration.Underline,
         modifier = Modifier.padding(top = 8.dp)
     )
 }
