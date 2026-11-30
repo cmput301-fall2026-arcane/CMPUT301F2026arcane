@@ -116,7 +116,8 @@ fun campsiteDraft(
     description: String,
     tags: String,
     latitude: Double,
-    longitude: Double
+    longitude: Double,
+    imagePath: String
 ): Campsite {
     return Campsite(
         name = name.trim(),
@@ -126,6 +127,7 @@ fun campsiteDraft(
         description = description.trim(),
         tags = normalizeTags(tags).toMutableList(),
         latitude = latitude,
-        longitude = longitude
+        longitude = longitude,
+        imagePath = imagePath
     )
 }

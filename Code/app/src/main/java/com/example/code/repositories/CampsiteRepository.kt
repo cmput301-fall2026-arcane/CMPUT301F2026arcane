@@ -149,6 +149,7 @@ class CampsiteRepository (db: FirebaseFirestore = FirebaseFirestore.getInstance(
         pricePerNight: Double? = null,
         amenities: MutableList<String>? = mutableListOf<String>(),
         description: String? = null,
+        imagePath: String? = null
     ) {
         if (id.isEmpty()) {
             // TODO: Passback status
@@ -172,6 +173,9 @@ class CampsiteRepository (db: FirebaseFirestore = FirebaseFirestore.getInstance(
         }
         if (description != null) {
             updated["description"] = description
+        }
+        if (imagePath != null) {
+            updated["imagePath"] = imagePath
         }
         campsitesRef.document(id)
             .update(updated)

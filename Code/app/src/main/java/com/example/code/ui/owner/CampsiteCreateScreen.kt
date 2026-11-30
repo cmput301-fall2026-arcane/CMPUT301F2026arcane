@@ -2,6 +2,7 @@ package com.example.code.ui.owner
 
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -45,6 +46,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
+import coil3.compose.AsyncImage
 import com.example.code.R
 import com.example.code.col
 import com.example.code.logged_in_device
@@ -53,6 +55,8 @@ import com.example.code.rules.CampsiteField
 import com.example.code.rules.campsiteDraft
 import com.example.code.rules.errorFor
 import com.example.code.rules.validateCampsite
+import com.example.code.ui.components.ImageOptions
+import com.example.code.ui.components.uploadCampsiteImg
 import com.example.code.ui.entrant.StarRating
 import com.example.code.ui.entrant.StatTile
 import com.example.code.ui.entrant.TileText
@@ -83,6 +87,8 @@ fun CampsiteCreateScreen(nav: NavController) {
     var tags by remember { mutableStateOf("") }
     var latitude by remember { mutableStateOf("") }
     var longitude by remember { mutableStateOf("") }
+    var imagePath by remember { mutableStateOf("") }
+    var editImage by remember { mutableStateOf(false) }
 
     var errors by remember { mutableStateOf<List<CampsiteField>>(emptyList()) }
     var saving by remember { mutableStateOf(false) }
@@ -96,7 +102,7 @@ fun CampsiteCreateScreen(nav: NavController) {
             message = "Fix the highlighted fields"
             return
         }
-        val draft = campsiteDraft(name, location, maxOccupancy, price, description, tags, lat, lng)
+        val draft = campsiteDraft(name, location, maxOccupancy, price, description, tags, lat, lng, imagePath)
         saving = true
         message = null
         repo.registerCampsite(logged_in_device, draft) { ok ->
@@ -131,13 +137,16 @@ fun CampsiteCreateScreen(nav: NavController) {
                     onNameChange = { name = it },
                     error = errorOf(CampsiteField.NAME)
                 )
-
-                // TODO: let the owner pick a photo
-                Image(
-                    painter = painterResource(R.drawable.backgroundimg),
+                AsyncImage(
+                    model = imagePath,
+                    placeholder = painterResource(R.drawable.backgroundimg),
+                    error = painterResource(R.drawable.backgroundimg),
                     contentDescription = null,
                     contentScale = ContentScale.Crop,
                     modifier = Modifier.fillMaxWidth().height(180.dp)
+                        .clickable {
+                            editImage = true
+                        }
                 )
 
                 Column(modifier = Modifier.padding(16.dp)) {
@@ -256,6 +265,22 @@ fun CampsiteCreateScreen(nav: NavController) {
                     }
                 }
             }
+        }
+        if (editImage) {
+            ImageOptions(
+                imagePath,
+                { uri ->
+                    uploadCampsiteImg(uri, { downloadUrl ->
+                        imagePath = downloadUrl
+                    })
+                    editImage = false
+                },
+                {
+                    imagePath = ""
+                    editImage = false
+                },
+                { editImage = false }
+            )
         }
     }
 }
