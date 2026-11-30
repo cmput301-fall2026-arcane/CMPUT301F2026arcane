@@ -11,7 +11,7 @@ class CampsiteFormValuesTest {
         val campsite = Campsite(
             name = "Pine Hollow", location = "Canmore", maxOccupancy = 6, pricePerNight = 42.5,
             description = "Quiet", tags = mutableListOf("lake", "dogs"),
-            latitude = 51.1, longitude = -115.3
+            latitude = 51.1, longitude = -115.3, imagePath = ""
         )
         assertEquals(
             listOf("Pine Hollow", "Canmore", "6", "42.5", "Quiet", "lake, dogs", "51.1", "-115.3"),
@@ -42,6 +42,6 @@ class CampsiteFormValuesTest {
         )
         val v = campsiteFormValues(campsite)
         assertEquals(campsite, campsiteDraft(v[0], v[1], v[2], v[3], v[4], v[5],
-            v[6].toDouble(), v[7].toDouble()))
+            v[6].toDouble(), v[7].toDouble(), ""))
     }
 }
