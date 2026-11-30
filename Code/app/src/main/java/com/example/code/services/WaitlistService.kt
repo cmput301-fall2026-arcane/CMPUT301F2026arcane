@@ -11,7 +11,8 @@ import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.ListenerRegistration
 import kotlinx.coroutines.tasks.await
 
-/* US 02.09.01 As a campsite owner, I want to view a list of entrants who have joined the waitlist
+/*
+US 02.09.01 As a campsite owner, I want to view a list of entrants who have joined the waitlist
 for my campsite lottery
 US 01.02.01 As an entrant, I want to join the waiting list for a campsite lottery
 US 01.02.02 As an entrant, I want to leave the waiting list for a campsite lottery
@@ -19,6 +20,11 @@ US 01.02.02 As an entrant, I want to leave the waiting list for a campsite lotte
 Reads and writes the "waitlist" collection and keeps a live list of the entries for one lottery.
 The list is Compose state so the UI redraws as entrants join or leave. Each entry is stored under
 the lottery id and the device id together so an entrant cannot join the same lottery twice
+
+Role: Waitlist Service
+
+Current Issue:
+- none known
 */
 
 /**
@@ -29,6 +35,12 @@ sealed class JoinResult {
     object AlreadyJoined : JoinResult()
     object RegistrationClosed : JoinResult()
     object WaitlistFull : JoinResult()
+
+    /**
+     * The joined failed for another reason
+     *
+     * @property message message to show the entrant
+     */
     data class Failure(val message: String) : JoinResult()
 }
 
@@ -39,10 +51,22 @@ sealed class LeaveResult {
     object Success : LeaveResult()
     object NotOnWaitlist : LeaveResult()
     object DrawCompleted : LeaveResult()
+
+    /**
+     * The leave failed for another reason
+     *
+     * @property message message shown to entrant
+     */
     data class Failure(val message: String) : LeaveResult()
 }
 
-
+/**
+ * Reads and writes the waitlist for the campsite lottery, and keeps live list of the lottery
+ * waitlist
+ *
+ * @property capacity the max number of entrants that are allowed to join the lottery waitlist
+ * @property db the Firestore instance used to read and write
+ */
 class CampsiteWaitlist (
     val capacity: Int = 0,
     val db: FirebaseFirestore = FirebaseFirestore.getInstance()
@@ -51,6 +75,9 @@ class CampsiteWaitlist (
     private val _entries = mutableStateListOf<WaitlistEntry>()
     private var listener: ListenerRegistration? = null
 
+    /**
+     * Entries for the lottery being listened to
+     */
     val entries: List<WaitlistEntry> get() = _entries
 
     /**
@@ -80,14 +107,34 @@ class CampsiteWaitlist (
         listener = null
     }
 
+    /**
+     * Gets the entrants currently loaded in by listener
+     *
+     * @return the waitlist entries
+     */
     fun getEntrants(): List<WaitlistEntry> {
         return entries
     }
 
+    /**
+     * Checks if the waitlist has reached its capacity
+     *
+     * @return true if the waitlist is full
+     */
     fun isFull(): Boolean {
         return isWaitlistFull(_entries.size, capacity)
     }
 
+    /**
+     * Adds entrant to the waitlist of a lottery. Goes through checks to see if the ids is present,
+     * entrant has ot already joined, the waitlist is not at capacity.
+     *
+     * @param entrant entrant who is joining the waitlist lottery
+     * @param lotteryId the lottery id
+     * @param opensAt when the registration for the lottery waitlist opens
+     * @param closesAt when the registration for the lottery waitlist closes
+     * @param onResult called with outcome
+     */
     fun joinWaitlist(
         entrant: User,
         lotteryId: String,
@@ -211,11 +258,25 @@ class CampsiteWaitlist (
             .addOnFailureListener { e -> onError(e) }
     }
 
+    /**
+     * Loads the entries for the lottery once without listening to changes
+     *
+     * @param lotteryId the lottery id
+     * @return the waitlist entries
+     */
     suspend fun getEntriesForLottery(lotteryId: String): List<WaitlistEntry> {
         val snapshot = waitlistRef.whereEqualTo("lotteryId", lotteryId).get().await()
         return snapshot.documents.mapNotNull { it.toObject(WaitlistEntry::class.java) }
     }
 
+    /**
+     * Creates a lottery over given campsites
+     *
+     * @param campsiteIds the campsite ids
+     * @param numWinners number of winners that are drawn
+     * @param openDate when the registration for the lottery opens
+     * @param closeDate when the registration for the lottery closes
+     */
     fun createLottery(
         campsiteIds: List<String>,
         numWinners: Int,

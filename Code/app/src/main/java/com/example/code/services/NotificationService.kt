@@ -20,6 +20,17 @@ US 01.05.02 As an entrant, I want to receive reservation by notification or down
 US 02.10.01 As a campsite owner, I want to send notifications to entrants on my waitlist
 US 02.10.02 As a campsite owner, I want to view a list of all notifications I have sent
 US 03.08.01 As an admin, I want to review logs of all notifications
+
+Sends and loads notifications. Tells entrants lottery results and reservation changes. As well as
+letting the owners message entrants on the waitlist and loads notifications that the entrants will
+received. It will also load notifications an owner sent in the admin log. Users that opt out will
+still get documented notifications, however they are marked as suppressed. They will only be
+avaliable to be viewed in the admin log but not the entrants notification hub.
+
+Role: Notification Service
+
+Current Issue:
+- not known
  */
 
 const val BATCH_WRITES = 500

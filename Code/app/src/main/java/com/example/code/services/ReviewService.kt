@@ -11,7 +11,8 @@ import com.example.code.rules.starsFor
 import com.example.code.rules.validateRating
 import com.example.code.rules.validateReviewText
 
-/* US 01.13.01 As an entrant, I want to give a rating for a campsite
+/*
+US 01.13.01 As an entrant, I want to give a rating for a campsite
 US 01.13.02 As an entrant, I want to post a review for a campsite
 US 03.09.01 As an admin, I want to remove campsite ratings that violate app policy
 US 03.10.01 As an admin, I want to remove campsite reviews that violate app policy
@@ -22,7 +23,10 @@ What the screens call for ratings and reviews. The rules check what was typed, t
 ReviewRepository and works out the stars shown on the campsite screen and list. A rating and a review
 are saved separately so giving one does not wipe the other. Admins can clear either one
 
-There is no review form or admin screen yet, these are ready for them to call
+Role: Review/Rating Service
+
+Current Issues:
+- There is no review form or admin screen yet, these are ready for them to call
 */
 
 /**
@@ -120,6 +124,14 @@ class CampsiteReviews(private val repo: ReviewRepository = ReviewRepository()) {
     suspend fun removeReview(campsiteId: String, deviceId: String): String? =
         moderate(campsiteId, deviceId) { it.copy(text = "") }
 
+    /**
+     * Removal of entrant's rating by admin by checking if the logged in user is admin
+     *
+     * @param campsiteId the campsite id
+     * @param deviceId the device id of entrant whose review is to be removed
+     * @param clear returns a copy of the review with text fields and variable cleared
+     * @return the string message shown to the admin
+     */
     private suspend fun moderate(campsiteId: String, deviceId: String, clear: (Review) -> Review): String? {
         if (!canRemoveReviews(logged_user_type)) return "Only admins can remove reviews"
         val existing = repo.myReview(campsiteId, deviceId) ?: return null
@@ -128,12 +140,24 @@ class CampsiteReviews(private val repo: ReviewRepository = ReviewRepository()) {
         return null
     }
 
+    /**
+     * Creates a blanked review for entrant
+     *
+     * @param campsiteId the campsite id being revieed
+     * @return a new review for that cam]psite tied to the entrant
+     */
     private fun newReview(campsiteId: String) = Review(
         campsiteId = campsiteId,
         deviceId = logged_in_device,
         reviewerName = logged_in_name,
     )
 
+    /**
+     * Sums up the rating shown for the campsite
+     *
+     * @param reviews reviews for one campsite
+     * @return stars for the rating and a count of the reviews that have a rating
+     */
     private fun summarize(reviews: List<Review>) =
         RatingSummary(stars = starsFor(reviews), count = reviews.count { it.rating > 0 })
 }

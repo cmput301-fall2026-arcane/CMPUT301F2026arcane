@@ -8,9 +8,11 @@ import kotlinx.coroutines.tasks.await
 import kotlin.random.Random
 
 /*
+Selects the winners of the lottery. Loads the lottery waitlist, draws the winners from this list,
+and saves them on the lottery with the time. Lottery can only be drawn once. LotteryDraw decides
+when to call this and writes the result for each entrant.
 
-
-Role: Service
+Role: Lottery Service
 
 Current Issues:
 - Notification cannot be sent out to lottery winners, unless owner looks at the lottery
