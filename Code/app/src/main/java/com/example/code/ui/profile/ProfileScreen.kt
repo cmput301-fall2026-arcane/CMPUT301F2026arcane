@@ -12,8 +12,10 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
@@ -224,16 +226,50 @@ fun ProfileScreen(mainNav: NavController) {
 
 @Composable
 fun AppPolicyScreen() {
-    Text(
-        text = "Αναζητήσει αντάλλαγμα μυθοπλασία στερεότυπη να πω. Μάθει απλώς έν το μάγον χωρίς είπεν πλέει. Τις δύο παράδοξη ευρύτερα ευελιξία ροζ πολιτικά επίλογοι αδυναμία. Επίσης ιι πρέπει χτένας σημεία έμαθες ας έκαστο. Κι ίδιες δικές πα αιώνα δάσος. Πέραν ακόμη ευρήκ εν σε θα φράση έν.\n" +
-            "\n" +
-            "Γνωρίζει εχάτεψεν ροή έλα ελάχιστα πια. Σιδερένιων αντιφάσεις κεί συνδέοντας που ρου. Έξω κατακτήσει φουσκωμένα λογαριασμό παράδειγμα εξω γοητευτικό. Καταλήξει όλα επιτύχουν δομήνικος στεγνώνει νου εάν συνθέτουν ακολούθως. Γι σπουδάζουν τελευταίου κακόγουστο θα. Κι το πρακτικές ανατάσεις ηλικιακού αποτελούν. Εάν ροζ ανατάσεις αναδείξει ευρυδίκης ηλικιακού εδώ δεν. Ασυνήθιστο κι ακατόρθωτο ρευστότητα χρειάζεσθε μη εκφραστικό ευαισθησία. Βρει ατο μαμά ίδια ένα μάνα κάτι πολύ έως.\n" +
-            "\n" +
-            "Αποτέλεσμα ταυτότητάς πραγματικό διαχρονικά απ συγγένειας αγανάκτηση δε. Τα δεσμός επήρεν διέπει υπ ανάγκη έν ντιβάν σο. Κείμενα πει της τράβηξε θηλάσει στο μοτίβων των βαχτιάρ διηνεκή. Αν αλήθεια σχολική τι καθεμιά αφήγημα πορείας ξαφνικά τα. Λέγοντας κριτικής εφ έν τα ενηλίκων τραγούδι το καλύτερα. Στα πώς ζωή χρειαστεί προκύπτει αστήριχτη από πολυφωνία. Κακού επήρε μόνος του γιατί είδος πας στους κεί. Μπανιέρα ιστορίες προθέαση άντλησης πρακτική συν βρεγμένο πως. Θεόσταλτο ονομάζουν κυριαρχία έξω διαδίκτυο στη.\n" +
-            "\n" +
-            "Εφ παιδιών έχοντας παγίωση γι. Πρόσμιξη φυλετικό ισχύουσα όχι παραπέρα σην πώς. Παράγοντα ρομαντική μην μπανιέρας κοινωνίας κλπ. Μέρα πηγή σοφό ζέη κάτι κάθε σαν λίγο ναι. Αμφιβολίες ναι ενοχλήσεις σου ανατρέπουν παραπέμπει μια. Παρίση επί υπήρχε από αφενός.\n",
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+    ) {
+        Text(
+            text = """
+            App Policy and Guidelines 
+            
+            By using this app, 
+            YOU acknowledge that you understand and will 
+            abide by these rules and guidelines: 
+
+            1. You will not use this app in a manner that 
+            attempts to break the software to provide an 
+            unfair advantage to either you or others in 
+            any manner that may be deemed unethical by 
+            Arcane Inc. 
+
+            2. As a user of this app, you acknowledge to 
+            maintain safe and respectful message spaces. 
+
+            3. You agree that Arcane Inc. and its 
+            employees can fully access your message 
+            histories with all other users, modify your 
+            permissions, and interact with your public 
+            profile images and campsites at any time with
+            absolutely no explanation.
+
+            4. As an entrant, you accept all risks that 
+            come with bookinga reservation with any owner. 
+            Arcane Inc. takes no responsibility at all 
+            of any interactions beyond software services 
+            for the creation, joining, and reservation of 
+            campsite services.
+            
+            5. Refund policies and cancellations are 
+            purely on the hands of campsite owners and 
+            subject to their policies which are available
+            ahead of reservations.
+        """.trimIndent(),
         modifier = Modifier.padding(horizontal = 15.dp)
-    )
+        )
+    }
 }
 
 /**
