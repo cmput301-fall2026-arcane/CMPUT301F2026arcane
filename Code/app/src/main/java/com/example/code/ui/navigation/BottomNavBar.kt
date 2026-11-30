@@ -24,6 +24,11 @@ import com.example.code.logged_user_type
 
 /* The floating bar at the bottom of the main screens. Defined once here and called from every
 screen that needs it
+
+Role: Bottom Navigation Bar
+
+Current Issues:
+- none known
 */
 
 /**

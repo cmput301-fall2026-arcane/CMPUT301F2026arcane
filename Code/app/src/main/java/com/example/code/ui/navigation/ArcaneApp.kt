@@ -36,6 +36,22 @@ import com.example.code.ui.entrant.ScannerScreen
 import com.example.code.users
 import com.example.code.ui.admin.AdminReviewsScreen
 
+/*
+Sets up the app's background and the navigation graph. Every screen is registered here under a
+route name, and the app starts on the "start" screen. Screens that need an id (a campsite or a
+reservation) read it from the route and pass it in
+
+Role: App Navigation
+
+Current Issues:
+- A missing id in a route falls back to an empty string instead of showing an error
+ */
+
+/**
+ * Root of the app
+ *
+ * Draws a dimmed background image begind everything and creates a main nav controller
+ */
 @Composable
 fun ArcaneApp() {
     val backgroundImg = painterResource(R.drawable.backgroundimg)
