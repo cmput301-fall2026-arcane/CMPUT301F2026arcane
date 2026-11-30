@@ -39,7 +39,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
@@ -366,12 +365,7 @@ internal fun CampsiteDetailsCard(
                     }
                     // TODO: generate the real QR code for this campsite
                     StatTile(Modifier.weight(1f)) {
-                        Image(
-                            bitmap = sites.generateQr(campsite.id).asImageBitmap(),
-                            contentDescription = "QR Code",
-                            modifier = Modifier.fillMaxWidth().height(100.dp).background(Color.Transparent),
-                            contentScale = ContentScale.Fit
-                        )
+                        TileText("QR", 30)
                     }
                 }
                 Spacer(modifier = Modifier.height(16.dp))
