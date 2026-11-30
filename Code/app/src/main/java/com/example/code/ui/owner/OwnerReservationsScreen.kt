@@ -124,7 +124,7 @@ fun OwnerReservationsScreen(nav: NavController, campsiteId: String) {
                             content = text,
                         )
                         if (delivered) "Message sent"
-                        else "Not delivered: this entrant opted out of notifications"
+                        else "Could not send the message"
                     } catch (e: CancellationException) {
                         throw e
                     } catch (e: Exception) {

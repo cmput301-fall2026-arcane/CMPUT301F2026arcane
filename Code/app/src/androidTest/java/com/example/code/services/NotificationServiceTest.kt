@@ -22,6 +22,7 @@ import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import java.util.concurrent.CopyOnWriteArrayList
 
 // US 01.03.01 - As an entrant, I want to receive a notification when I win the campsite lottery.
 // US 01.03.02 - As an entrant, I want to receive a notification when I lose the campsite lottery.
@@ -252,15 +253,28 @@ class NotificationServiceTest {
 
     // US 01.10.01
     @Test
-    fun inboxLeavesOutSuppressedAndOtherPeoplesNotifications() {
+    fun inboxIncludesSuppressedButNotOtherPeoplesNotifications() {
         seed("old", 100L)
-        seed("new", 200L)
-        seed("hidden", 300L, suppressed = true)
-        seed("other", 400L, to = "d9")
+        seed("optedOut", 200L, suppressed = true)
+        seed("other", 300L, to = "d9")
         var inbox = emptyList<String>()
         val listener = service.listenToNotifications(ENTRANT, { inbox = it.map { n -> n.id } }, {})
-        firestore.eventually { inbox == listOf("new", "old") }
+        firestore.eventually { inbox == listOf("optedOut", "old") }
         listener.remove()
+    }
+
+    // US 01.10.01
+    @Test
+    fun onlyUnsuppressedNotificationsAlert() {
+        seed("n1", 100L)
+        seed("optedOut", 200L, suppressed = true)
+        seed("other", 300L, to = "d9")
+        val alerts = CopyOnWriteArrayList<String>()
+        val listener = service.listenForAlerts(ENTRANT) { alerts.add(it.id) }
+        firestore.eventually { firestore.notifications().any { it.alerted } }
+        listener.remove()
+        assertEquals(listOf("n1"), alerts.toList())
+        assertEquals(listOf("n1"), firestore.notifications().filter { it.alerted }.map { it.id })
     }
 
     @Test

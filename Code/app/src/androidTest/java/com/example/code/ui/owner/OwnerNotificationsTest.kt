@@ -85,7 +85,7 @@ class OwnerNotificationsTest {
         seedSent("d3", "Road closed Friday", suppressed = true)
         composeRule.showScreen { OwnerSentNotificationsScreen(it, CAMPSITE) }
         composeRule.waitForText("Road closed Friday")
-        composeRule.onNodeWithText("Sent to 2 entrants (1 opted out)").assertIsDisplayed()
+        composeRule.onNodeWithText("Sent to 3 entrants (1 opted out of alerts)").assertIsDisplayed()
     }
 
     // US 02.10.02

@@ -8,6 +8,7 @@ import com.example.code.model.Reservation
 import com.example.code.model.WaitlistEntry
 import com.example.code.rules.formatDateRange
 import com.example.code.rules.resultId
+import com.google.firebase.firestore.DocumentChange
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.ListenerRegistration
 import com.google.firebase.firestore.Query
@@ -48,7 +49,7 @@ class NotificationService(
     }
     /**
      * Writes one notification per recipient, notifications for the same lottery are grouped by
-     * batch id and recipients who opted out of notifications do not get notified can still view
+     * batch id and recipients who opted out of notifications get no system notification but can still view
      * Batches Firestore writes so notifications are sent if all succeeds or none at all
      *
      * @param senderId id of user sending the notification
@@ -103,7 +104,7 @@ class NotificationService(
             }
             batch.commit().await()
         }
-        return ids.count{ it !in optedOut }
+        return ids.size
     }
 
     /**
@@ -234,7 +235,7 @@ class NotificationService(
      * @param recipientId device id of the recipient
      * @param content the message
      *
-     * @return true if the recipient will see it, false if they opted out
+     * @return true if the message was sent
      */
     suspend fun sendMessage(
         reservation: Reservation,
@@ -301,8 +302,7 @@ class NotificationService(
     }
 
     /**
-     * Live update of a user's inbox, newest first. Notifications suppressed by opting out are
-     * left out. Call remove() on the result when the screen closes
+     * Live update of a user's inbox, newest first. Call remove() on the result when the screen closes
      *
      * @param deviceId id of the user
      * @param onChange called with the inbox every time it changes
@@ -315,7 +315,6 @@ class NotificationService(
     ): ListenerRegistration {
         return notificationsRef
             .whereEqualTo("recipientId", deviceId)
-            .whereEqualTo("suppressed", false)
             .orderBy("timestamp", Query.Direction.DESCENDING)
             .addSnapshotListener { snapshot, error ->
                 if (error != null) {
@@ -323,6 +322,28 @@ class NotificationService(
                     return@addSnapshotListener
                 }
                 if (snapshot != null) onChange(snapshot.toObjects(Notification::class.java))
+            }
+    }
+
+    /**
+     * Listens for notifications that still need a system notification. Each is passed on once,
+     * and ones suppressed by opting out are skipped. Call remove() on the result to stop
+     *
+     * @param deviceId id of the user
+     * @param onAlert called with each new notification
+     */
+    fun listenForAlerts(deviceId: String, onAlert: (Notification) -> Unit): ListenerRegistration {
+        return notificationsRef
+            .whereEqualTo("recipientId", deviceId)
+            .whereEqualTo("suppressed", false)
+            .whereEqualTo("alerted", false)
+            .addSnapshotListener { snapshot, error ->
+                if (error != null || snapshot == null) return@addSnapshotListener
+                for (change in snapshot.documentChanges) {
+                    if (change.type != DocumentChange.Type.ADDED) continue
+                    onAlert(change.document.toObject(Notification::class.java))
+                    change.document.reference.update("alerted", true)
+                }
             }
     }
 

@@ -218,7 +218,7 @@ fun ReservationDetailScreen(nav: NavController, reservationId: String) {
                             content = text,
                         )
                         if (delivered) "Message sent"
-                        else "Not delivered: the owner opted out of notifications"
+                        else "Could not send the message"
                     } catch (e: CancellationException) {
                         throw e
                     } catch (e: Exception) {

@@ -64,11 +64,10 @@ fun OwnerSentNotificationsScreen(navController: NavController, campsiteId: Strin
                 loaded == null -> item { CircularProgressIndicator(color = col.CampsiteCardOpen) }
                 loaded.isEmpty() -> item { Text("You haven't sent any notifications", color = Color.White.copy(alpha = 0.7f)) }
                 else -> items(loaded, key = { it.batchId }) { s ->
-                    val delivered = s.recipients - s.optedOut
                     NotificationCard(
                         title = s.content,
-                        body = "Sent to $delivered entrants" +
-                                if (s.optedOut > 0) " (${s.optedOut} opted out)" else "",
+                        body = "Sent to ${s.recipients} entrants" +
+                                if (s.optedOut > 0) " (${s.optedOut} opted out of alerts)" else "",
                         time = format.format(Date(s.timestamp))
                     )
                 }

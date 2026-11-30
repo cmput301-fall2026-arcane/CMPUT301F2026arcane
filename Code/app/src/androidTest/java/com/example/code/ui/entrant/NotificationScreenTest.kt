@@ -94,13 +94,9 @@ class NotificationScreenTest {
 
     // US 01.10.01
     @Test
-    fun suppressedNotificationIsHidden() {
-        show(
-            Notification(senderName = "Sam Lee", suppressed = true),
-            Notification(senderName = "Alex Roy")
-        )
-        composeRule.waitForText("Message from Alex Roy")
-        composeRule.onNodeWithText("Message from Sam Lee").assertDoesNotExist()
+    fun suppressedNotificationIsStillShown() {
+        show(Notification(senderName = "Sam Lee", suppressed = true))
+        composeRule.waitForText("Message from Sam Lee")
     }
 
     @Test
