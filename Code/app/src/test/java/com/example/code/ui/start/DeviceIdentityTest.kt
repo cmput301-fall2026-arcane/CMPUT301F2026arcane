@@ -1,5 +1,6 @@
 package com.example.code.ui.start
 
+import android.util.Log.e
 import org.junit.Assert
 import org.junit.Test
 
@@ -9,7 +10,7 @@ class DeviceIdentityTest {
     @Test
     fun signUpWithoutDeviceIdIsRejected() {
         var code: Number? = null
-        handleSignUp("Priya Sharma", "priya.sharma@ualberta.ca", "780-555-0142", "", "e") {
+        handleSignUp("Priya Sharma", "priya.sharma@ualberta.ca", "780-555-0142", "", "", "e") {
             code = it
         }
         Assert.assertEquals(1, code)
