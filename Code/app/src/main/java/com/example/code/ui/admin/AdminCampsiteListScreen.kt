@@ -20,6 +20,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -83,7 +84,8 @@ fun AdminCampsiteListScreen(mainNav: NavController, repo: CampsiteRepository) {
             items(repo.liveCampsites, key = {it.id}) { item ->
                 ACampsiteCard (
                     item = item,
-                    onClick = {mainNav.navigate("campsite/${item.id}") }
+                    onClick = { mainNav.navigate("campsite/${item.id}") },
+                    onIcon = { mainNav.navigate("adminReviews/${item.id}") }
                 )
             }
         }
@@ -99,7 +101,7 @@ fun AdminCampsiteListScreen(mainNav: NavController, repo: CampsiteRepository) {
 
 
 @Composable
-fun ACampsiteCard(item: Campsite, onClick: () -> Unit) {
+fun ACampsiteCard(item: Campsite, onClick: () -> Unit, onIcon: () -> Unit) {
 
     Row(
         modifier = Modifier
@@ -131,6 +133,12 @@ fun ACampsiteCard(item: Campsite, onClick: () -> Unit) {
                     .width(32.dp)
                     .background(Brush.horizontalGradient(listOf(col.UserCard, Color.Transparent)))
             )
+            IconButton(
+                onClick = onIcon,
+                modifier = Modifier.align(Alignment.CenterEnd)
+            ) {
+                Text(text="✍", fontSize=25.sp)
+            }
         }
     }
 }
