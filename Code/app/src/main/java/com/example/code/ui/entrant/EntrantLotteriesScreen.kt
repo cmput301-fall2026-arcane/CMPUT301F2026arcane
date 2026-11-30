@@ -193,7 +193,7 @@ fun MyLotteriesScreen(nav: NavController) {
                 scope.launch {
                     try {
                         val reservation = entrantLotteries.reserve(
-                            currentEntrant(), row.lottery, site, start, end ?: start
+                            currentEntrant(), row.lottery, site, start, end
                         )
                         nav.navigate("reservation/${reservation.id}")
                     } catch (e: CancellationException) {
