@@ -117,7 +117,15 @@ class OwnerNotificationsTest {
     @Test
     fun ownerToolsOpensTheReservations() {
         composeRule.showScreen("ownerReservations") { OwnerToolsScreen(it, CAMPSITE) }
-        composeRule.tap("Current Reservations")
+        composeRule.tap("Reservations")
+        composeRule.waitForText("Opened $CAMPSITE")
+    }
+
+    // US 02.12.03
+    @Test
+    fun ownerToolsOpensTheBookingCalendar() {
+        composeRule.showScreen("ownerBookingCalendar") { OwnerToolsScreen(it, CAMPSITE) }
+        composeRule.tap("Booking Calendar")
         composeRule.waitForText("Opened $CAMPSITE")
     }
 }
