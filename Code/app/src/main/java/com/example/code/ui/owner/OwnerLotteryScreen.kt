@@ -263,6 +263,9 @@ private fun LotterySummaryCard(
                 "Booking: winners can reserve as soon as they're drawn"
             }
         )
+        if (lottery.stayStartDate > 0L) {
+            CardLine("Stay: ${rangeText(lottery.stayStartDate, lottery.stayEndDate)}")
+        }
         CardLine("Winners to draw: ${lottery.numWinners}")
         CardLine(
             if (lottery.capacity > 0) "Entrants: $entrants / ${lottery.capacity}"
@@ -296,6 +299,10 @@ private fun NewLotteryForm(
     var bookingEnd by remember { mutableStateOf<Long?>(null) }
     var pickingRegistration by remember { mutableStateOf(false) }
     var pickingBooking by remember { mutableStateOf(false) }
+    // the nights the winners get, which is also what entrants' date filter looks at
+    var stayStart by remember { mutableStateOf<Long?>(null) }
+    var stayEnd by remember { mutableStateOf<Long?>(null) }
+    var pickingStay by remember { mutableStateOf(false) }
     // exact times in minutes since midnight, null means the start or end of the picked day
     var registrationStartTime by remember { mutableStateOf<Int?>(null) }
     var registrationEndTime by remember { mutableStateOf<Int?>(null) }
@@ -357,6 +364,14 @@ private fun NewLotteryForm(
                 onPickEnd = { pickingTime = TimeSlot.BOOKING_END }
             )
         }
+        Spacer(Modifier.height(8.dp))
+
+        CardLine("Stay: ${rangeText(stayStart, stayEnd) ?: "not picked"}")
+        OwnerButton(
+            label = "Pick stay dates",
+            onClick = { pickingStay = true },
+            modifier = Modifier.fillMaxWidth()
+        )
         Spacer(Modifier.height(16.dp))
 
         Button(
@@ -368,7 +383,9 @@ private fun NewLotteryForm(
                     registrationStartTime = registrationStartTime,
                     registrationEndTime = registrationEndTime,
                     bookingStartTime = bookingStartTime,
-                    bookingEndTime = bookingEndTime
+                    bookingEndTime = bookingEndTime,
+                    stayStart = stayStart,
+                    stayEnd = stayEnd
                 )) {
                     is NewLotteryCheck.Ok -> onStart(check.lottery)
                     is NewLotteryCheck.Problem -> onProblem(check.message)
@@ -407,6 +424,20 @@ private fun NewLotteryForm(
                 pickingBooking = false
             },
             onDismiss = { pickingBooking = false }
+        )
+    }
+
+    if (pickingStay) {
+        CampsiteDateRangeDialog(
+            startDate = stayStart,
+            endDate = stayEnd,
+            title = "Nights the winners get",
+            onConfirm = { start, end ->
+                stayStart = start
+                stayEnd = end ?: start
+                pickingStay = false
+            },
+            onDismiss = { pickingStay = false }
         )
     }
 

@@ -95,6 +95,28 @@ fun errorFor(field: CampsiteField): String {
 
 
 /**
+ * The text an existing campsite's details fill the form with, so the owner can edit them
+ *
+ * @param campsite the saved campsite
+ * @return the form fields in the order name, location, max occupancy, price, description, tags,
+ * latitude, longitude. Zeros that mean "not set" come back blank
+ */
+fun campsiteFormValues(campsite: Campsite): List<String> {
+    fun number(value: Double): String =
+        if (value == 0.0) "" else if (value % 1.0 == 0.0) value.toLong().toString() else value.toString()
+    return listOf(
+        campsite.name,
+        campsite.location,
+        if (campsite.maxOccupancy > 0) campsite.maxOccupancy.toString() else "",
+        number(campsite.pricePerNight),
+        campsite.description,
+        campsite.tags.joinToString(", "),
+        if (campsite.latitude == 0.0 && campsite.longitude == 0.0) "" else campsite.latitude.toString(),
+        if (campsite.latitude == 0.0 && campsite.longitude == 0.0) "" else campsite.longitude.toString()
+    )
+}
+
+/**
  * Turns a form that passed validateCampsite into a campsite ready to save. The repository fills
  * in the id, owner and creation time
  *

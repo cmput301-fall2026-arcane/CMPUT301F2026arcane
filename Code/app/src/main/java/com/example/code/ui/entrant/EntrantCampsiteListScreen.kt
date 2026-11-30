@@ -52,6 +52,8 @@ import com.example.code.ui.navigation.BottomNavBar
 import com.example.code.rules.CampsiteFilters
 import com.example.code.rules.filterCampsites
 import com.example.code.rules.filterSummary
+import com.example.code.rules.staysByCampsite
+import com.example.code.repositories.LotteryRepository
 import androidx.compose.runtime.LaunchedEffect
 import com.example.code.services.CampsiteReviews
 import com.example.code.services.RatingSummary
@@ -67,7 +69,8 @@ import kotlin.coroutines.cancellation.CancellationException
 data class CampsiteListItem(
     val campsite: Campsite,
     val lotteryOpen: Boolean = true,
-    val rating: Int = 0
+    val rating: Int = 0,
+    val stays: List<Pair<Long, Long>> = emptyList()
 )
 
 
@@ -95,10 +98,25 @@ fun UserCampsiteListScreen(mainNav: NavController) {
         }
     }
 
-    // TODO: load from CampsiteRepository instead of the sample list
+    // the nights each campsite's lotteries give away, which the date filter checks
+    var stays by remember { mutableStateOf<Map<String, List<Pair<Long, Long>>>>(emptyMap()) }
+    LaunchedEffect(Unit) {
+        stays = try {
+            staysByCampsite(LotteryRepository().allLotteries())
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            emptyMap()
+        }
+    }
+
     val shown =
         filterCampsites(sites.liveCampsites.map {
-            CampsiteListItem(it, rating = ratings[it.id]?.stars ?: 0)
+            CampsiteListItem(
+                it,
+                rating = ratings[it.id]?.stars ?: 0,
+                stays = stays[it.id] ?: emptyList()
+            )
         }, search, filters)
 
     Scaffold(

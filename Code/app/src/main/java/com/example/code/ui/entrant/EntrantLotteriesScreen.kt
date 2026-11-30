@@ -189,6 +189,8 @@ fun MyLotteriesScreen(nav: NavController) {
         ReserveDatesDialog(
             campsiteId = site.id,
             rules = site.rules,
+            firstNight = row.lottery.stayStartDate,
+            lastNight = row.lottery.stayEndDate,
             onConfirm = { start, end ->
                 reserving =null
                 scope.launch {

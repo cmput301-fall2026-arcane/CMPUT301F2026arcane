@@ -221,6 +221,8 @@ fun CampsiteScreen(mainNav: NavController, campsiteId: String) {
         ReserveDatesDialog(
             campsiteId = campsiteId,
             rules = campsite?.rules ?: "",
+            firstNight = state?.lottery?.stayStartDate ?: 0L,
+            lastNight = state?.lottery?.stayEndDate ?: 0L,
             onConfirm = { start, end ->
                 showReserveDates = false
                 val lottery = state?.lottery

@@ -43,7 +43,6 @@ import com.example.code.rules.reservationsForTab
 import com.example.code.rules.todayUtcMillis
 import com.example.code.services.LotteryDraw
 import com.example.code.services.NotificationService
-import com.example.code.ui.components.ComposeMessageDialog
 import com.example.code.ui.navigation.BottomNavBar
 import kotlinx.coroutines.launch
 import kotlin.coroutines.cancellation.CancellationException
@@ -52,7 +51,7 @@ import kotlin.coroutines.cancellation.CancellationException
 US 02.12.02 As a campsite owner, I want to cancel a reservation and notify the entrant
 
 A campsite's reservations, split into current, past and cancelled lists. Tapping a reservation
-opens a message to that entrant. Current reservations can be cancelled by the owner, which frees
+opens the message log with that entrant. Current reservations can be cancelled by the owner, which frees
 their nights, moves them to the cancelled list and notifies the entrant
 */
 
@@ -76,7 +75,6 @@ fun OwnerReservationsScreen(nav: NavController, campsiteId: String) {
     var names by remember { mutableStateOf<Map<String, String>>(emptyMap()) }
     var error by remember { mutableStateOf<String?>(null) }
     var status by remember { mutableStateOf<String?>(null) }
-    var messaging by remember { mutableStateOf<Reservation?>(null) }
     var cancelling by remember { mutableStateOf<Reservation?>(null) }
     var busy by remember { mutableStateOf(false) }
 
@@ -176,7 +174,7 @@ fun OwnerReservationsScreen(nav: NavController, campsiteId: String) {
                             reservation = reservation,
                             canCancel = tab == ReservationTab.CURRENT,
                             busy = busy,
-                            onMessage = { messaging = reservation },
+                            onMessage = { nav.navigate("reservationMessages/${reservation.id}") },
                             onCancel = { cancelling = reservation }
                         )
                     }
@@ -184,33 +182,6 @@ fun OwnerReservationsScreen(nav: NavController, campsiteId: String) {
             }
         }
         BottomNavBar("campOwnerHome", nav)
-    }
-
-    messaging?.let { reservation ->
-        ComposeMessageDialog(
-            title = "Message entrant",
-            onDismiss = { messaging = null },
-            onSend = { text ->
-                scope.launch {
-                    status = try {
-                        val delivered = notifications.sendMessage(
-                            reservation = reservation,
-                            senderId = logged_in_device,
-                            senderName = logged_in_name,
-                            recipientId = reservation.deviceId,
-                            content = text,
-                        )
-                        if (delivered) "Message sent"
-                        else "Could not send the message"
-                    } catch (e: CancellationException) {
-                        throw e
-                    } catch (e: Exception) {
-                        "Could not send the message"
-                    }
-                    messaging = null
-                }
-            }
-        )
     }
 
     cancelling?.let { reservation ->
